@@ -90,9 +90,9 @@ export function decodeChallenge(hash) {
   }
 }
 
-// Three-trial and four-trial totals cannot be compared. Keep earlier designs
-// available to rerun without migrating their scores onto the new board.
-const boardKey = 'trialScores2'
+// Earlier runs used three trials (v1) or four with the old flight model (v2).
+// Leave both archives intact. Only a fresh run qualifies for the current board.
+const boardKey = 'trialScores3'
 function readBoard(key) {
   const saved = read(key)
   if (!Array.isArray(saved)) return []
@@ -108,6 +108,9 @@ function readBoard(key) {
 
 export function legacyRankings() {
   return readBoard('trialScores1')
+}
+export function previousRankings() {
+  return readBoard('trialScores2')
 }
 export function rankings() {
   return readBoard(boardKey)

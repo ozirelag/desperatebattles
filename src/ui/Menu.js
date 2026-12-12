@@ -26,12 +26,21 @@ export const esc = (str) => String(str).replace(/[<>&"']/g, (c) => '&#' + c.char
 export const duration = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
 export const button = (id, label, cls = '', extra = '') =>
   '<button data-id="' + id + '" class="' + cls + '" ' + extra + '>' + label + '</button>'
-export const panel = (title, body, cls = '') =>
+export const panel = (title, body, cls = 'menu-panel') =>
   `<div class="veil"><section class="panel ${cls}"><header><h2>${title}</h2>${button('back', icon('close'), 'square', 'aria-label="Back"')}</header><article>${body}</article></section></div>`
+
+export function fullscreenAvailable() {
+  return (
+    typeof document !== 'undefined' &&
+    document.fullscreenEnabled !== false &&
+    typeof document.documentElement?.requestFullscreen === 'function' &&
+    typeof document.exitFullscreen === 'function'
+  )
+}
 
 const items = {
   campaign: 'New Campaign',
-  continue: 'Continue Campaign',
+  continue: 'Continue<span class="resume-suffix"> Campaign</span>',
   shipyard: 'Shipyard',
   training: 'Training',
   skirmish: 'Skirmish',
@@ -43,8 +52,8 @@ const items = {
 export function home(resume, muted, design = stock, stored = true) {
   const hull = hulls[design.hull]
   return `<div class="home">
-    <a class="mast" href="../" aria-label="Back to Desperate Battles website"><span class="insignia"></span>ORBITAL DEFENSE FLEET</a>
-    <div class="tools">${button('audio', icon(muted ? 'mute' : 'sound'), 'square', 'aria-label="Toggle sound"')}${button('fullscreen', icon('screen'), 'square', 'aria-label="Fullscreen"')}</div>
+    <a class="mast" href="../" aria-label="Back to Desperate Battles website"><span class="insignia"></span><span>ORBITAL DEFENSE FLEET</span></a>
+    <div class="tools">${button('audio', icon(muted ? 'mute' : 'sound'), 'square', 'aria-label="Toggle sound"')}${fullscreenAvailable() ? button('fullscreen', icon('screen'), 'square', 'aria-label="Fullscreen"') : ''}</div>
     <div class="stack">
       <h1 aria-label="${gameTitle}">
         <span class="wordmark">Desperate <span>Battles</span></span>
@@ -55,28 +64,41 @@ export function home(resume, muted, design = stock, stored = true) {
         .map(([id, title], i) =>
           button(
             id,
-            icon(id) + title + icon('arrow'),
+            icon(id) + '<span>' + title + '</span>' + icon('arrow'),
             i === 0 ? 'selected' : '',
-            id === 'continue' && !resume ? 'disabled' : ''
+            id === 'continue' ? 'aria-label="Continue Campaign"' + (resume ? '' : ' disabled') : ''
           )
         )
         .join('')}</nav>
     </div>
     <div class="shipLabel"><span>${hull.call}</span> &nbsp;/&nbsp; ${esc(design.name)} <div>${hull.label}</div>${stored ? '' : '<small class="amber">Storage unavailable · session only</small>'}</div>
-    <footer><div><kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp;&nbsp; <kbd>Enter</kbd> Select</div><div class="status"><i></i>System online <b></b> v1.2.0</div></footer>
+    <footer><div><kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp;&nbsp; <kbd>Enter</kbd> Select</div><div class="status"><i></i>System online <b></b> v1.3.0</div></footer>
   </div>`
 }
+function briefingHelp(mode, keys) {
+  if (mode === 'campaign') {
+    return `The Veyr have crossed the rim. Intercept every fleet before the last human jump relay falls.
+      <span class="key-hint">Open the galactic map with ${esc(keys.map)} to plot your first jump.</span>
+      <span class="touch-hint">Tap <b>Map</b> to plot your first jump. Steer with the left stick and adjust the <b>Thrust</b> slider to change speed.</span>`
+  }
+  return `Clear a single sector of Veyr craft.
+    <span class="key-hint">Hold ${esc(keys.track)} to track. Hold ${esc(keys.fire)} or left click to fire the beam.
+    Press ${esc(keys.special)} or right click to launch a guided photon torpedo. Hold ${esc(keys.brake)} to brake.</span>
+    <span class="touch-hint">Steer with the left stick. Tap <b>Track</b> to follow your target.
+    Hold <b>Fire</b> for the beam or tap <b>Torpedo</b>. Hold <b>Brake</b> to stop.</span>`
+}
+
 export function briefing(mode, diff, seed, hasSave, keys, design = stock, stored = true) {
   return panel(
     mode === 'campaign' ? 'New campaign' : 'Skirmish',
     `
     <h3>${mode === 'campaign' ? 'Operation  /  Last Light' : 'Free engagement'}</h3>
-    <p>${mode === 'campaign' ? 'The Veyr have crossed the rim. Intercept every fleet before the last human jump relay falls. Open the galactic map with ' + esc(keys.map) + ' to plot your first jump.' : `Clear a single sector of Veyr craft. Hold ${esc(keys.track)} to track. Hold ${esc(keys.fire)} or left click to fire the beam. Press ${esc(keys.special)} or right click to launch a guided photon torpedo. Hold ${esc(keys.brake)} to brake.`}</p>
+    <p>${briefingHelp(mode, keys)}</p>
     ${button('shipyard', 'Shipyard · ' + esc(design.name) + ' / ' + hulls[design.hull].label + icon('arrow'), 'brief-fit')}
     ${stored ? '' : '<small class="amber">Storage unavailable. This fit is active for the current session only.</small>'}
-    <h4>Difficulty</h4><div class="tabs">${modes.map((m, i) => button('diff' + i, m, diff === i ? 'on' : '')).join('')}</div>
+    <h4>Difficulty</h4><div class="tabs difficulty-tabs">${modes.map((m, i) => button('diff' + i, m, diff === i ? 'on' : '')).join('')}</div>
     <p id="difftext">${difficultyHint(diff)}</p>
-    <label>Sector seed <input maxlength="32" id="seed" value="${esc(seed)}"></label>
+    <label>Sector seed <input maxlength="32" id="seed" value="${esc(seed)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></label>
     ${mode === 'campaign' && hasSave ? '<p class="amber">Launching replaces your current campaign save.</p>' : ''}
     ${button('launch', 'Launch ' + icon('arrow'), 'primary')}`
   )

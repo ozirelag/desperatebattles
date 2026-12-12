@@ -1,3 +1,4 @@
+import { TouchFlight } from './TouchFlight.js'
 import { Credits } from '../ui/Credits.js'
 import { Shipyard, shipyardMarkup } from '../ui/Shipyard.js'
 import { selectedDesign, decodeChallenge } from '../persistence/Blueprints.js'
@@ -29,6 +30,7 @@ export class Game {
     this.renderer = new Renderer()
     this.audio = new Sound(this.settings)
     this.input = new Input(this)
+    this.touch = new TouchFlight(this, $('flight-pad'))
     this.active = selectedDesign()
     this.diff = 1
     this.clock = 0
@@ -56,6 +58,7 @@ export class Game {
       if (!k) return
       this.settings[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value
       if (el.type === 'range') el.nextElementSibling.textContent = Math.round(el.value * 100) + '%'
+      if (k === 'touchControls') this.touch.configure()
       this.persist()
     })
     this.menu()
@@ -82,7 +85,15 @@ export class Game {
     this.screen = screen
     this.binding = null
     this.view = 'flight'
+    this.syncSurface()
     for (const el of ['tips', 'lesson', 'comms', 'travel']) $(el).textContent = ''
+  }
+  syncSurface() {
+    if (document.body?.dataset) {
+      document.body.dataset.screen = this.screen
+      document.body.dataset.view = this.view
+    }
+    this.touch?.sync()
   }
   menu() {
     this.save()
@@ -356,8 +367,14 @@ export class Game {
       this.notify('Jump network offline in skirmish')
       return
     }
-    this.show('play', ['flight', 'rear'].includes(view) ? '' : consoles(view, this.sim, this.caps))
+    this.show(
+      'play',
+      ['flight', 'rear'].includes(view)
+        ? ''
+        : consoles(view, this.sim, { ...this.caps, touch: this.touch?.enabled })
+    )
     this.view = view
+    this.syncSurface()
     this.instructor?.done.add(view)
     if (view === 'scanner') this.audio.event({ type: 'scan' }, this.sim)
     this.refresh()
@@ -422,11 +439,16 @@ export class Game {
         return true
       }
       if (code === 'Enter' && this.screen === 'brief' && target.tagName !== 'BUTTON') {
+        if (this.touch?.enabled && target.id === 'seed') {
+          target.blur()
+          return true
+        }
         this.activate('launch')
         return true
       }
       return false
     }
+    if (target.type === 'range' && (move[code] || code === 'Home' || code === 'End')) return false
     const k = Object.keys(this.settings.keys).find((k) => this.settings.keys[k] === code)
     if (this.view === 'map' && move[code]) {
       this.padAction(move[code])
@@ -472,7 +494,9 @@ export class Game {
       return
     }
     const home = this.screen === 'home'
-    const buttons = [...this.ui.querySelectorAll((home ? 'nav ' : 'article ') + 'button:enabled')]
+    const buttons = [...this.ui.querySelectorAll((home ? 'nav ' : 'article ') + 'button:enabled')].filter(
+      (b) => b.offsetWidth !== 0
+    )
     let current = home ? this.ui.querySelector('nav .selected') : document.activeElement
     if (!buttons.includes(current)) current = this.ui.querySelector('article .primary:enabled') || buttons[0]
     if (!current) return
@@ -493,7 +517,8 @@ export class Game {
   refresh() {
     if (!this.live) return
     const s = this.sim,
-      keys = this.caps
+      keys = this.caps,
+      touch = !!this.touch?.enabled
     if (s.mode === 'campaign' && s.time - this.saved >= 8) this.save()
     const caution = !this.inFlight && s.time - s.player.hitTime < 2
     const rescue = s.rescue
@@ -510,12 +535,17 @@ export class Game {
     if (!this.inFlight) {
       const warning = countdown || (this.alert && this.noticeEnd > s.time ? this.notice : '')
       this.message(
-        caution ? 'UNDER FIRE · HULL ' + Math.ceil(s.player.hull) + '% · ESC TO RETURN' : warning,
+        caution
+          ? 'UNDER FIRE · HULL ' +
+              Math.ceil(s.player.hull) +
+              (touch ? '% · TAP × TO RETURN' : '% · ESC TO RETURN')
+          : warning,
         true
       )
       updateConsole(this.view, s, this.ui, this.history)
       return
     }
+    this.touch?.refresh()
     this.message(this.noticeEnd > s.time ? this.notice : '', this.alert)
     const j = s.jump
     $('travel').textContent = j
@@ -527,46 +557,61 @@ export class Game {
         '%' +
         (j.emergency
           ? ''
-          : j.phase === 'warp'
-            ? '   [' + keys.jump + '] SKIP'
-            : '   [' + keys.track + '] ACCELERATE')
+          : touch
+            ? j.phase === 'warp'
+              ? ' · Tap Skip'
+              : ' · Track to speed up'
+            : j.phase === 'warp'
+              ? '   [' + keys.jump + '] SKIP'
+              : '   [' + keys.track + '] ACCELERATE')
       : s.docking
-        ? 'AUTO DOCK  /  ' + keys.dock + ' CANCEL'
+        ? touch
+          ? 'Docking · Tap Cancel to stop'
+          : 'AUTO DOCK  /  ' + keys.dock + ' CANCEL'
         : s.docked
-          ? 'DOCKED  /  THRUST TO LAUNCH' + (s.canRefit ? '   ·   ' + keys.refit + ' REFIT' : '')
+          ? touch
+            ? 'Docked · Raise thrust to launch'
+            : 'DOCKED  /  THRUST TO LAUNCH' + (s.canRefit ? '   ·   ' + keys.refit + ' REFIT' : '')
           : ''
     const lesson = $('lesson')
     lesson.classList.toggle('rescue', !!rescue)
     lesson.classList.toggle('urgent', !!rescue && left <= 5)
     lesson.textContent = rescue
       ? countdown + ' · ' + s.enemies.length + (s.enemies.length === 1 ? ' hostile' : ' hostiles')
-      : this.instructor?.text(s, keys) || ''
-    $('tips').textContent = j
-      ? ''
-      : this.view === 'rear'
-        ? keys.rear + '  FORWARD'
-        : s.enemies.length
-          ? keys.track +
-            ' TRACK   ·   ' +
-            keys.fire +
-            ' FIRE   ·   ' +
-            keys.cycle +
-            ' CYCLE   ·   ' +
-            keys.special +
-            ' TORPEDO'
-          : keys.map +
-            ' MAP   ·   ' +
-            keys.jump +
-            ' JUMP   ·   ' +
-            keys.scanner +
-            ' SCAN   ·   ' +
-            keys.engineering +
-            ' POWER' +
-            (s.station ? '   ·   ' + keys.dock + ' DOCK' : '')
+      : this.instructor?.text(s, keys, touch) || ''
+    $('tips').textContent =
+      j || touch
+        ? ''
+        : this.view === 'rear'
+          ? keys.rear + '  FORWARD'
+          : s.enemies.length
+            ? keys.track +
+              ' TRACK   ·   ' +
+              keys.fire +
+              ' FIRE   ·   ' +
+              keys.cycle +
+              ' CYCLE   ·   ' +
+              keys.special +
+              ' TORPEDO'
+            : keys.map +
+              ' MAP   ·   ' +
+              keys.jump +
+              ' JUMP   ·   ' +
+              keys.scanner +
+              ' SCAN   ·   ' +
+              keys.engineering +
+              ' POWER' +
+              (s.station ? '   ·   ' + keys.dock + ' DOCK' : '')
   }
   simulate() {
     const s = this.sim
-    const control = this.inFlight ? this.input.sample() : { scanner: this.view === 'scanner' }
+    const control = this.inFlight
+      ? this.input.sample()
+      : {
+          scanner: this.view === 'scanner',
+          advanced: this.settings.advanced,
+          freeSpin: this.settings.freeSpin,
+        }
     s.step(step, control)
     this.instructor?.update(s)
     let lastBlast = false
@@ -616,7 +661,8 @@ export class Game {
         this.settings,
         this.sim ? this.sim.time + elapsed : this.clock,
         dt,
-        this.credits
+        this.credits,
+        this.touch?.enabled
       )
       this.lastPaint = now
     }

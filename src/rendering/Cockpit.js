@@ -308,7 +308,8 @@ export class Cockpit {
     if (this.camera.aspect !== aspect) {
       this.camera.aspect = aspect
       this.camera.updateProjectionMatrix()
-      this.rig.scale.x = aspect / BASE
+      // Frame the central radar on narrow displays without crushing each instrument.
+      this.rig.scale.x = Math.max(0.72, aspect / BASE)
     }
     if (time - this.last > 1 / 24 || this.last > time || this.current !== sim) {
       for (const { map, ctx, draw } of this.screens) {
@@ -331,8 +332,8 @@ export class Cockpit {
       lamp.material.color.setHex(off ? 0x384554 : value < 40 ? 0xff3b25 : value < 100 ? AMBER : CYAN)
       toggle.rotation.x = off ? 0.55 : (value / 100 - 0.5) * -1.05
     }
-    this.away.copy(p.vel).applyQuaternion(p.q.clone().invert())
-    const shake = motion ? (p.boosting ? 0.005 : 0.0008) : 0
+    this.away.copy(p.acceleration).applyQuaternion(p.q.clone().invert())
+    const shake = motion ? (p.boosting ? 0.005 : 0.0008) * Math.min(1, this.away.length() / 100) : 0
     this.rig.position.y = shake * (Math.sin(time * 60) + 0.65 * Math.sin(time * 7))
     this.rig.rotation.z = motion ? T.MathUtils.clamp(this.away.x * 0.000085, -0.018, 0.018) : 0
     const damage = Math.max(0, 1 - (sim.time - p.hitTime) * 2.5) || 0

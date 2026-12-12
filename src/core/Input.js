@@ -93,6 +93,12 @@ export class Input {
       },
       { passive: false }
     )
+    surface.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || !game.inFlight) return
+      e.preventDefault()
+      if (!game.touch?.enabled) game.pause()
+      else game.touch.setTray(false)
+    })
     surface.addEventListener('mousedown', (e) => {
       if (!game.inFlight || e.metaKey || e.ctrlKey || e.altKey) return
       game.audio.unlock()
@@ -139,6 +145,7 @@ export class Input {
     if (action === 'special') this.seek = true
   }
   clear() {
+    this.game?.touch?.clear()
     this.pulse = this.seek = false
     this.held.clear()
     this.fire = this.special = false
@@ -191,20 +198,24 @@ export class Input {
     this.mx = (this.mx - x / (s.sensitivity * 0.105)) * 0.82
     this.my = (this.my - y / (s.sensitivity * 0.105)) * 0.82
     const { pulse, seek } = this
+    const t = this.game.touch?.enabled ? this.game.touch.state.sample() : null
     this.pulse = this.seek = false
     return {
-      yaw: clamp(held('yawRight') - held('yawLeft') + axis(2) + x),
-      pitch: clamp(held('pitchUp') - held('pitchDown') - (axis(3) + y) * (s.invert ? -1 : 1)),
-      roll: clamp(held('rollRight') - held('rollLeft') + Number(down(5)) - Number(down(4))),
-      lift: clamp(held('rise') - held('sink') - axis(1) * (down(10) ? 1 : 0)),
+      yaw: clamp(held('yawRight') - held('yawLeft') + axis(2) + x + (t?.yaw || 0)),
+      pitch: clamp(
+        held('pitchUp') - held('pitchDown') - (axis(3) + y - (t?.pitch || 0)) * (s.invert ? -1 : 1)
+      ),
+      roll: clamp(held('rollRight') - held('rollLeft') + Number(down(5)) - Number(down(4)) + (t?.roll || 0)),
+      lift: clamp(held('rise') - held('sink') - axis(1) * (down(10) ? 1 : 0) + (t?.lift || 0)),
       thrust: clamp(held('accelerate') - held('reverse') - axis(1) * (down(10) ? 0 : 1)),
-      strafe: clamp(held('right') - held('left') + axis(0)),
-      fire: pulse || !!held('fire') || this.fire || down(7),
-      special: seek || !!held('special') || this.special || down(2),
-      track: !!held('track') || down(6),
-      boost: !!held('boost') || (down(10) && axis(1) === 0),
-      brake: !!held('brake') || down(11),
+      strafe: clamp(held('right') - held('left') + axis(0) + (t?.strafe || 0)),
+      fire: !!t?.fire || pulse || !!held('fire') || this.fire || down(7),
+      special: !!t?.special || seek || !!held('special') || this.special || down(2),
+      track: !!t?.track || !!held('track') || down(6),
+      boost: !!t?.boost || !!held('boost') || (down(10) && axis(1) === 0),
+      brake: !!t?.brake || !!held('brake') || down(11),
       advanced: s.advanced,
+      freeSpin: s.freeSpin,
     }
   }
 }

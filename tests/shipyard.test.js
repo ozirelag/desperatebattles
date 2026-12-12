@@ -144,7 +144,7 @@ test('the blueprint library bounds writes, ignores corrupt rows and preserves sa
 test('trial scores are ranked locally, capped at twelve and deduplicated by exact blueprint', (t) => {
   storage(t)
   store('scores', [{ score: 42 }])
-  store('trialScores2', [
+  store('trialScores3', [
     null,
     { design: stock, score: -1 },
     { design: stock, score: '19' },
@@ -390,15 +390,20 @@ test('the suggested fit is one undo step and preserves a pinned reference throug
   assert.deepEqual(ctx.reference, stock)
 })
 
-test('comparison picker isolates library, archive, incoming and scored designs from the draft', async (t) => {
+test('comparison picker isolates library, archived, incoming and scored designs from the draft', async (t) => {
   const yard = editor(t)
   const { ctx } = yard
   ctx.shared = { ...presets[1], name: 'Incoming & "A"' }
   store('trialScores1', [{ design: presets[2], score: 2345 }])
+  const earlier = { ...stock, name: 'First Light', paint: 'gold' }
+  store('trialScores2', [{ design: earlier, score: 6789 }])
   writeLibrary([presets[1]])
   await yard.action('tab-Trials')
   await yard.action('bench')
-  assert.match(yard.get('yard-page').innerHTML, /Identical designs/)
+  const page = yard.get('yard-page')
+  assert.match(page.innerHTML, /Identical designs/)
+  assert.match(page.innerHTML, /Earlier four-trial leaderboard[\s\S]+6789[\s\S]+data-id="archiveFour-0"/)
+  assert.match(page.innerHTML, /Earlier three-trial leaderboard[\s\S]+2345[\s\S]+data-id="archive-0"/)
   const board = rankings()
   await yard.action('pick')
   assert.match(yard.get('yard-page').innerHTML, /Incoming &#38; &#34;A&#34;/)
@@ -409,6 +414,7 @@ test('comparison picker isolates library, archive, incoming and scored designs f
     ['factory-2', presets[2]],
     ['stored-0', presets[1]],
     ['scored-0', stock],
+    ['previousFour-0', earlier],
     ['previous-0', presets[2]],
     ['shared-0', ctx.shared],
   ]) {
@@ -427,7 +433,14 @@ test('comparison picker isolates library, archive, incoming and scored designs f
   assert.deepEqual(ctx.draft, presets[2])
   assert.deepEqual(ctx.reference, ctx.shared)
   assert.deepEqual(rankings(), board)
+  await yard.action('archiveFour-0')
+  assert.deepEqual(ctx.draft, earlier)
+  assert.deepEqual(ctx.reference, ctx.shared)
+  assert.deepEqual(rankings(), board)
+  await yard.action('bench')
+  assert.ok(rankings().some(({ design }) => design.name === earlier.name))
   assert.equal(read('trialScores1')[0].score, 2345)
+  assert.deepEqual(read('trialScores2'), [{ design: earlier, score: 6789 }])
 })
 
 test('copying a challenge selects a clean URL even with clipboard permission denied', async (t) => {
@@ -468,4 +481,92 @@ test('copying a challenge selects a clean URL even with clipboard permission den
   assert.equal(copied, field.value)
   assert.match(yard.get('yard-notice').textContent, /Challenge link copied/)
   assert.deepEqual(rankings(), [])
+})
+
+function compactEditor(t, page = 'Outfit') {
+  const yard = editor(t)
+  const { ctx } = yard
+  ctx.page = page
+  const sections = ['Ship', 'Outfit', 'Shields', 'Trials', 'Library']
+  yard.get('yard').classList = { toggle() {} }
+  yard.get('yard-tabs').children = sections.map((name) => ({
+    dataset: { id: 'tab-' + name },
+    classList: { toggle() {} },
+    setAttribute(attr, value) {
+      this[attr] = value
+    },
+  }))
+  yard.setCompact(true, true)
+  yard.render()
+  return yard
+}
+
+test('compact Shipyard separates the preview and editor without losing drafts, trials or saves', async (t) => {
+  const yard = compactEditor(t)
+  const { ctx } = yard
+  const tabs = yard.get('yard-tabs').children
+  const active = () => tabs.filter((b) => b['aria-pressed']).map((b) => b.dataset.id)
+  const ship = yard.get('yard-ship')
+  const page = yard.get('yard-page')
+  assert.deepEqual(active(), ['tab-Ship'])
+  assert.equal(ship.hidden, false)
+  assert.equal(page.hidden, true)
+  await yard.action('hull-1')
+  await yard.action('paint-violet')
+  assert.equal(yard.get('yard-draft').textContent, presets[1].name)
+  await yard.action('tab-Outfit')
+  assert.equal(ship.hidden, true)
+  assert.equal(page.hidden, false)
+  assert.match(page.innerHTML, /Module space/)
+  await yard.action('less-kits')
+  await yard.action('tab-Shields')
+  await yard.action('plan-even')
+  await yard.action('tab-Trials')
+  await yard.action('choose-3')
+  assert.equal(yard.get('yard-trial').textContent, 'Last Signal')
+  await yard.action('tab-Ship')
+  assert.equal(page.hidden, true)
+  assert.equal(ship.hidden, false)
+  assert.equal(ctx.draft.modules.kits, presets[1].modules.kits - 1)
+  assert.equal(ctx.draft.paint, 'violet')
+  assert.deepEqual(ctx.draft.faces, allocations.even)
+  await yard.action('save')
+  assert.deepEqual(active(), ['tab-Library'])
+  assert.deepEqual(library()[0], ctx.draft)
+  await yard.action('trial')
+  assert.equal(yard.departure, 'trial')
+  assert.equal(ctx.trial, 3)
+})
+
+test('compact trial links and responsive layout changes preserve the selected view and undo history', async (t) => {
+  const yard = compactEditor(t, 'Trials')
+  const { ctx } = yard
+  const ship = yard.get('yard-ship')
+  const page = yard.get('yard-page')
+  const shipTab = yard.get('yard-tabs').children[0]
+  assert.match(page.innerHTML, /Last Signal/)
+  assert.equal(ship.hidden, true)
+  assert.equal(page.hidden, false)
+  await yard.action('choose-3')
+  await yard.action('hull-2')
+  yard.setCompact(false)
+  assert.equal(shipTab.hidden, true)
+  assert.equal(ship.hidden, false)
+  assert.equal(page.hidden, false)
+  assert.equal(ctx.page, 'Trials')
+  assert.equal(ctx.trial, 3)
+  yard.setCompact(true)
+  assert.equal(shipTab.hidden, false)
+  assert.equal(ship.hidden, true)
+  assert.equal(page.hidden, false)
+  await yard.action('tab-Ship')
+  yard.setCompact(false)
+  assert.equal(shipTab.hidden, true)
+  assert.equal(ship.hidden, false)
+  assert.equal(page.hidden, false)
+  assert.equal(ctx.page, 'Outfit')
+  assert.match(page.innerHTML, /Module space/)
+  await yard.action('undo')
+  assert.deepEqual(ctx.draft, stock)
+  assert.equal(ctx.trial, 3)
 })

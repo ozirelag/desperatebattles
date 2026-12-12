@@ -1,4 +1,5 @@
 import { runEmbers } from './embers.js'
+import './gallery.css'
 
 const element = (selector) => document.querySelector(selector)
 const menu = element('#menu')
@@ -9,7 +10,15 @@ function showMenu(open) {
   toggle.setAttribute('aria-expanded', open)
   toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu')
 }
-toggle.onclick = () => showMenu(!menu.classList.contains('open'))
+toggle.onclick = (event) => {
+  const open = !menu.classList.contains('open')
+  showMenu(open)
+  // The links precede the disclosure in the tab order.
+  if (open && !event.detail) menu.querySelector('a').focus()
+}
+document.addEventListener('focusin', (event) => {
+  if (!menu.contains(event.target) && !toggle.contains(event.target)) showMenu(false)
+})
 document.addEventListener('click', (event) => {
   if (!toggle.contains(event.target)) showMenu(false)
 })
@@ -29,7 +38,10 @@ function reflectLocation() {
   }
 }
 window.addEventListener('scroll', reflectLocation, { passive: true })
-window.addEventListener('resize', reflectLocation)
+window.addEventListener('resize', () => {
+  if (menu.classList.contains('open') && !toggle.offsetWidth) showMenu(false)
+  reflectLocation()
+})
 reflectLocation()
 runEmbers(element('#embers'))
 
@@ -58,41 +70,112 @@ const gallery = [
   ['meridian', 'Docking approach', 'The Kestrel approaches the illuminated central bay at Meridian'],
 ]
 const still = element('#still')
+const enlarge = element('.enlarge')
+const dialog = element('#viewer')
+const media = element('#media')
+const viewerTitle = element('.viewer-bar span')
+const closeViewer = element('.viewer-bar button')
+const enlarged = new Image()
+const viewerControls = document.createElement('div')
+viewerControls.className = 'viewer-controls'
+closeViewer.before(viewerControls)
+viewerTitle.setAttribute('aria-live', 'polite')
+enlarge.setAttribute('aria-haspopup', 'dialog')
 let index = 0
+function setViewerTitle(label) {
+  viewerTitle.textContent = label
+  dialog.setAttribute('aria-label', label)
+}
+function syncImage() {
+  enlarged.src = still.src
+  enlarged.alt = still.alt
+  viewerTitle.dataset.count = element('#count').textContent
+  setViewerTitle(gallery[index][1])
+}
 function changeShot(step) {
   index = (index + step + gallery.length) % gallery.length
   const [file, label, description] = gallery[index]
   still.src = './media/' + file + '.jpg'
   still.alt = description
-  element('#count').textContent = '0' + (index + 1) + ' / 05'
+  element('#count').textContent = [index + 1, gallery.length]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(' / ')
   element('#scene').textContent = label
+  if (dialog.open && enlarged.isConnected) syncImage()
 }
-element('#next').onclick = () => changeShot(1)
-element('#previous').onclick = () => changeShot(-1)
 
-const dialog = element('#viewer')
-const media = element('#media')
-function view(content, label) {
-  element('.viewer-bar span').textContent = label
-  dialog.setAttribute('aria-label', label)
+// Both surfaces share the same frame and accessible button labels. The
+// trailer uses the same dialog without inheriting screenshot interactions.
+for (const [selector, step] of [
+  ['#previous', -1],
+  ['#next', 1],
+]) {
+  const original = element(selector)
+  const copy = original.cloneNode(true)
+  copy.removeAttribute('id')
+  viewerControls.append(copy)
+  original.onclick = copy.onclick = () => changeShot(step)
+}
+function onArrow(event) {
+  if (event.altKey || event.ctrlKey || event.metaKey || (dialog.open && !enlarged.isConnected)) return
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    event.preventDefault()
+    changeShot(event.key === 'ArrowRight' ? 1 : -1)
+  }
+}
+element('.gallery').addEventListener('keydown', onArrow)
+dialog.addEventListener('keydown', onArrow)
+
+// Leave scrolling, multitouch and zoomed-image panning to the browser.
+// Cancel the synthetic tap only after a deliberate horizontal swipe.
+function bindSwipes(surface) {
+  let start
+  function begin(event) {
+    start = event.touches.length === 1 && !(window.visualViewport?.scale > 1) ? event.touches[0] : null
+  }
+  function finish(event) {
+    const first = start
+    start = null
+    const last = event.changedTouches[0]
+    if (
+      !first ||
+      event.touches.length ||
+      first.identifier !== last.identifier ||
+      window.visualViewport?.scale > 1
+    )
+      return
+    const dx = last.clientX - first.clientX
+    const dy = last.clientY - first.clientY
+    if (Math.abs(dx) < Math.max(36, Math.abs(dy) * 1.5)) return
+    if (event.cancelable) event.preventDefault()
+    changeShot(dx < 0 ? 1 : -1)
+  }
+  surface.addEventListener('touchstart', begin, { passive: true })
+  surface.addEventListener('touchcancel', () => (start = null), { passive: true })
+  surface.addEventListener('touchend', finish, { passive: false })
+}
+bindSwipes(enlarge)
+bindSwipes(enlarged)
+function view(content) {
+  viewerControls.hidden = content !== enlarged
   media.replaceChildren(content)
   dialog.showModal()
   mix()
 }
-element('.enlarge').onclick = () => {
-  const image = new Image()
-  image.src = still.src
-  image.alt = still.alt
-  view(image, gallery[index][1])
+enlarge.onclick = () => {
+  syncImage()
+  view(enlarged)
 }
 element('.trailer').onclick = () => {
   const frame = document.createElement('iframe')
   frame.title = 'Desperate Battles gameplay trailer'
   frame.allow = 'autoplay; fullscreen'
   frame.src = './play/?trailer=1'
-  view(frame, 'In-engine trailer')
+  delete viewerTitle.dataset.count
+  setViewerTitle('In-engine trailer')
+  view(frame)
 }
-element('.viewer-bar button').onclick = () => dialog.close()
+closeViewer.onclick = () => dialog.close()
 dialog.addEventListener('click', (e) => {
   if (e.target === dialog) dialog.close()
 })

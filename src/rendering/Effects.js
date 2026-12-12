@@ -6,7 +6,8 @@ import { Slipstream } from './Slipstream.js'
 
 const muzzle = new T.Vector3(),
   head = new T.Vector3(),
-  tail = new T.Vector3()
+  tail = new T.Vector3(),
+  wake = new T.Vector3()
 const axis = new T.Vector3(0, 0, 1),
   temp = new T.Object3D(),
   direction = new T.Vector3()
@@ -51,6 +52,10 @@ export class Effects {
     const dist = shot.pos.distanceTo(p.pos)
     if (dist < 6) return
     const flash = settings.flashes ? 1 : 0.66
+    // The wake shares the launcher's original drift. A later burn or rebound
+    // must not drag a detached pulse around with the current muzzle.
+    direction.copy(shot.vel)
+    if (shot.launchVelocity) direction.sub(shot.launchVelocity)
     if (shot.special) {
       const age = 4 - shot.life
       head
@@ -60,7 +65,7 @@ export class Effects {
         .add(shot.pos)
       const width = Math.min(dist * 0.145, Math.max(26, dist * 0.052))
       tail.set(-1.5, -4, -7).applyQuaternion(p.q).add(p.pos)
-      if (age > 0.18) tail.copy(head).addScaledVector(shot.vel, -0.17)
+      if (age > 0.18 || dist > 165) tail.copy(head).addScaledVector(direction, -Math.min(age, 0.17))
       this.trails.segment(tail, head, 0.007, 1.85, 0.95, true)
       this.flare.flare(head, width, age * 3.9, flash, 0)
       return
@@ -68,8 +73,10 @@ export class Effects {
     const age = weapons.range / weapons.speed - shot.life
     muzzle.set(3.45, -2.15, -5.3).applyQuaternion(p.q).add(p.pos)
     // At normal cadence the next pulse rises just as this one leaves the rail.
-    const detach = T.MathUtils.smoothstep(age, 0.15, 0.22)
-    tail.copy(muzzle).lerp(shot.pos, detach * Math.max(0.04, 1 - 135 / dist))
+    const drift = wake.copy(shot.pos).addScaledVector(direction, -age).distanceTo(p.pos)
+    const detach = Math.max(T.MathUtils.smoothstep(age, 0.15, 0.22), T.MathUtils.smoothstep(drift, 6, 24))
+    wake.copy(shot.pos).addScaledVector(direction, -Math.min(age, 135 / weapons.speed))
+    tail.copy(muzzle).lerp(wake, detach)
     const intensity = flash * (1 - 0.65 * detach)
     this.trails.segment(tail, shot.pos, 0.025 - 0.019 * detach, 0.34 + detach * 0.48, intensity)
     this.flare.flare(shot.pos, Math.min(dist * 0.053, 19), age, intensity, 1)
@@ -88,7 +95,7 @@ export class Effects {
           const dist = shot.pos.distanceTo(s.player.pos)
           if (dist < 10 || count >= 160) continue
           temp.position.copy(shot.pos)
-          temp.quaternion.setFromUnitVectors(axis, direction.copy(shot.vel).normalize())
+          temp.quaternion.setFromUnitVectors(axis, direction.subVectors(shot.vel, s.player.vel).normalize())
           temp.scale.set(0.76, 0.76, Math.min(dist * 0.5, 10))
           temp.updateMatrix()
           this.bolts.setMatrixAt(count, temp.matrix)

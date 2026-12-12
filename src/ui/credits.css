@@ -1,8 +1,6 @@
 @import '@fontsource/anton/latin-400.css';
 .credits {
   --bar: clamp(48px, 7.8vh, 100px);
-  --drift: 0px;
-  --cut: 0;
   width: 100%;
   height: 100%;
   padding: 0;
@@ -26,7 +24,7 @@
 }
 .reel-cut {
   background: #010307;
-  opacity: var(--cut);
+  opacity: var(--cut, 0);
 }
 .reel-bar,
 .reel-controls,
@@ -85,7 +83,7 @@
 .reel-text {
   position: absolute;
   top: 49%;
-  left: calc(7vw + var(--drift));
+  left: calc(7vw + var(--drift, 0px));
   transform: translateY(-50%);
   width: 42vw;
 }
@@ -191,19 +189,19 @@
   min-width: 7em;
   color: #fff;
 }
-@media (max-aspect-ratio: 1/1) {
+@media (orientation: portrait) {
   .reel-shade {
     background: linear-gradient(0deg, #01040c 9%, #010411cf 30%, transparent 63%);
   }
   .reel-text {
     top: auto;
-    bottom: calc(var(--bar) + 8vh);
+    bottom: calc(var(--bar) + 7dvh + env(safe-area-inset-bottom));
     width: 87vw;
     transform: none;
   }
   .reel-card h2 {
     width: auto;
-    font-size: 11vw;
+    font-size: min(10.3vw, 10dvh);
     margin: 0.2em 0;
   }
   .reel-detail {
@@ -223,25 +221,129 @@
   .reel-bar b {
     font-size: 0.86em;
   }
-  .reel-bar button {
-    padding: 0.35em;
-  }
-  .reel-buttons button {
-    padding: 0.45em;
-  }
 }
 @media (max-height: 470px) {
-  .credits {
-    --bar: 38px;
-  }
-  .reel-detail {
-    font-size: 10px;
-    line-height: 1.5;
-  }
-  .reel-card h2 {
-    font-size: 12vh;
-  }
   .reel-role {
     font-size: 12px;
+  }
+}
+
+/* The score and camera keep running behind controls that clear the notch and
+   home indicator. On a phone the credit remains below the fleet in portrait. */
+@media (max-width: 900px), (max-height: 600px), (any-pointer: coarse) {
+  .credits {
+    --bar: clamp(48px, 7.8dvh, 90px);
+    --safe-l: max(12px, env(safe-area-inset-left));
+    --safe-r: max(12px, env(safe-area-inset-right));
+    --safe-t: env(safe-area-inset-top);
+    --safe-b: env(safe-area-inset-bottom);
+  }
+  .reel-bar,
+  .reel-controls {
+    padding-inline: max(3vw, var(--safe-l)) max(3vw, var(--safe-r));
+    gap: 0.6em;
+  }
+  .reel-bar {
+    height: calc(var(--bar) + var(--safe-t));
+    padding-top: var(--safe-t);
+  }
+  .reel-controls {
+    height: calc(var(--bar) + var(--safe-b));
+    padding-bottom: var(--safe-b);
+  }
+  .credits button,
+  .credits a {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.45em;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.04em;
+  }
+  .credits .reel-buttons button {
+    font-size: 16px;
+  }
+  .credits .reel-buttons .reel-toggle {
+    min-width: 72px;
+    font-size: 13px;
+  }
+  .reel-scene {
+    right: max(5vw, var(--safe-r));
+    bottom: calc(var(--bar) + 2.7dvh + var(--safe-b));
+    font-size: clamp(10px, 1.35vw, 16px);
+  }
+  .credits .reel-detail a {
+    padding: 0;
+    letter-spacing: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .reel-detail {
+    line-height: 1.5;
+    font-size: clamp(11px, 2.85vw, 16px);
+  }
+}
+@media (max-width: 680px) {
+  .reel-bar kbd,
+  .reel-bar span:last-of-type {
+    display: none;
+  }
+  .reel-bar b {
+    font-size: clamp(10px, 2.45vw, 14px);
+    letter-spacing: 0.025em;
+  }
+  .credits .reel-controls a {
+    font-size: 11px;
+    padding-inline: 0;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 420px) {
+  .reel-bar .insignia {
+    display: none;
+  }
+  .reel-bar,
+  .reel-controls {
+    gap: 0.25em;
+  }
+  .credits .reel-buttons .reel-toggle {
+    font-size: 12px;
+    min-width: 64px;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (max-width: 900px) {
+  .reel-text {
+    top: calc((100% + var(--safe-t) - var(--safe-b)) / 2);
+    left: calc(max(5vw, var(--safe-l)) + var(--drift, 0px));
+    width: min(58vw, 560px);
+  }
+  .reel-detail {
+    font-size: clamp(11px, 1.6vw, 14px);
+  }
+  .reel-card h2 {
+    margin-block: 0.18em;
+    font-size: min(8vw, 11dvh);
+  }
+  .reel-scene {
+    max-width: 32vw;
+    text-align: right;
+  }
+  .reel-scene i {
+    flex: none;
+  }
+}
+@media (max-height: 300px), (orientation: landscape) and (max-width: 480px) {
+  .reel-text {
+    left: max(4vw, env(safe-area-inset-left));
+    width: 88vw;
+  }
+  .reel-scene {
+    display: none;
+  }
+  .reel-card h2 {
+    font-size: min(8vw, 10dvh);
+    width: auto;
   }
 }

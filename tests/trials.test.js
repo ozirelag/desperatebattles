@@ -56,7 +56,10 @@ test('benchmark runs are repeatable and charge victories for energy spent', () =
   const first = runBenchmarks(design)
   assert.deepEqual(first, runBenchmarks(design))
   assert.deepEqual(design, stock)
-  assert.deepEqual(first.slice(0, 3).map((r) => r.score), [1862, 1783, 400])
+  assert.deepEqual(
+    first.slice(0, 3).map((r) => r.score),
+    [1857, 1781, 400]
+  )
   assert.deepEqual(
     first.map((r) => r.name),
     challenges.map((c) => c.name)
@@ -84,9 +87,9 @@ test('benchmark runs are repeatable and charge victories for energy spent', () =
 
 test('the same hull benefits from distinct shield layouts for each challenge', () => {
   const evaluate = (faces) => runBenchmarks({ ...stock, faces })
-  const front = evaluate([40, 2, 2, 2, 6, 6, 42])
-  const rear = evaluate([2, 40, 2, 2, 6, 6, 42])
-  const vertical = evaluate([5, 5, 2, 2, 22, 22, 42])
+  const front = evaluate([40, 8, 2, 2, 8, 8, 32])
+  const rear = evaluate([8, 40, 2, 2, 8, 8, 32])
+  const vertical = evaluate([8, 4, 2, 2, 26, 26, 32])
   assert.ok(front[0].score > Math.max(rear[0].score, vertical[0].score))
   assert.ok(vertical[1].score > Math.max(front[1].score, rear[1].score))
   assert.ok(rear[2].score > Math.max(front[2].score, vertical[2].score))

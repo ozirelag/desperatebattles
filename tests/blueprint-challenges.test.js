@@ -7,6 +7,7 @@ import {
   decodeChallenge,
   encodeShip,
   legacyRankings,
+  previousRankings,
   rankings,
   rankDesign,
 } from '../src/persistence/Blueprints.js'
@@ -67,13 +68,14 @@ test('challenge decoding ignores unrelated fragments and rejects malformed, impo
     assert.throws(() => decodeChallenge(anchor), /invalid challenge link/i)
 })
 
-test('opening challenges leaves the campaign, library, active ship and both leaderboards unchanged', (t) => {
+test('opening challenges leaves the campaign, library, ship and all three leaderboards unchanged', (t) => {
   const data = memoryStorage(t)
   store('save', 'campaign in progress')
   store('activeShip', stock)
   store('blueprints', presets)
   store('trialScores1', [{ design: stock, score: 1234 }])
   store('trialScores2', [{ design: presets[1], score: 4567 }])
+  store('trialScores3', [{ design: presets[2], score: 6789 }])
   const before = new Map(data)
   const link = new URL(challengeUrl(presets[2], 'https://example.org/play/'))
   assert.deepEqual(decodeChallenge(link.hash), presets[2])
@@ -81,23 +83,37 @@ test('opening challenges leaves the campaign, library, active ship and both lead
   assert.deepEqual(data, before)
 })
 
-test('four-trial scores stay on their own board and legacy rows remain available for retesting', (t) => {
+test('new physics scores stay separate and both earlier boards retain their original scores', (t) => {
   const data = memoryStorage(t)
   const legacy = { design: presets[1], score: 5001 }
+  const earlier = { design: presets[2], score: 7002 }
   const bad = [null, { ...legacy, score: -1 }, { ...legacy, score: '123' }, { score: 3, design: {} }]
   store('trialScores1', [legacy, ...bad])
+  store('trialScores2', [...bad, earlier])
   const before = new Map(data)
   assert.deepEqual(legacyRankings(), [legacy])
+  assert.deepEqual(previousRankings(), [earlier])
   assert.deepEqual(rankings(), [])
   assert.deepEqual(data, before)
-  store('trialScores2', bad)
+  store('trialScores3', bad)
   assert.deepEqual(rankings(), [])
   const results = [1, 2, 3, 4].map((score) => ({ score }))
   assert.ok(rankDesign(legacyRankings()[0].design, results))
-  assert.deepEqual(rankings(), [{ design: legacy.design, score: 10 }])
-  assert.deepEqual(read('trialScores2'), rankings())
+  assert.ok(
+    rankDesign(
+      previousRankings()[0].design,
+      results.map(({ score }) => ({ score: score * 2 }))
+    )
+  )
+  assert.deepEqual(rankings(), [
+    { design: earlier.design, score: 20 },
+    { design: legacy.design, score: 10 },
+  ])
+  assert.deepEqual(read('trialScores3'), rankings())
   assert.equal(data.get('ve.trialScores1'), before.get('ve.trialScores1'))
+  assert.equal(data.get('ve.trialScores2'), before.get('ve.trialScores2'))
   assert.deepEqual(legacyRankings(), [legacy])
+  assert.deepEqual(previousRankings(), [earlier])
 })
 
 test('the public Breakwater example matches the manual fitting instructions', () => {

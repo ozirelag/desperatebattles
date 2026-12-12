@@ -1,0 +1,344 @@
+/* Keep the briefing in sync with the flight controls, even on hybrid devices. */
+.menu-panel .touch-hint,
+.touch-flight .menu-panel .key-hint,
+.touch-flight .home footer > div:first-child {
+  display: none;
+}
+.touch-flight .menu-panel .touch-hint {
+  display: inline;
+}
+.touch-flight .home .status {
+  margin-left: auto;
+}
+
+/* Use a flexible window between the title and launch buttons for the live ship.
+   The menu itself can scroll on short displays and when text is enlarged. */
+@media (orientation: portrait), (any-pointer: coarse), (max-height: 690px) {
+  .home {
+    --gutter: clamp(14px, 5vw, 50px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(min-content, 1fr) auto auto;
+    grid-template-areas:
+      'mast tools'
+      'title title'
+      'story story'
+      'ship ship'
+      'menu menu'
+      'footer footer';
+    align-items: center;
+    gap: clamp(6px, 1dvh, 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: max(8px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+    background: linear-gradient(0deg, #02060bf5, #02060b82 30%, transparent 52%, #02061084);
+  }
+  .home :is(.mast, .tools, .shipLabel, footer) {
+    position: static;
+    inset: auto;
+  }
+  .home .mast {
+    grid-area: mast;
+    min-height: 44px;
+    touch-action: manipulation;
+    justify-self: start;
+    gap: 0.7em;
+    font-size: clamp(10px, 1.3vw, 14px);
+    letter-spacing: 0.08em;
+  }
+  .home .insignia {
+    flex: none;
+  }
+  .home .tools {
+    grid-area: tools;
+    gap: 6px;
+  }
+  .home .tools .square,
+  .menu-panel .square {
+    width: 44px;
+    height: 44px;
+    touch-action: manipulation;
+    flex: none;
+    font-size: 18px;
+  }
+  .home .stack {
+    position: static;
+    display: contents;
+  }
+  .home h1 {
+    grid-area: title;
+    font-size: min(9.7vw, 5.6dvh);
+  }
+  .home .tagline {
+    grid-area: story;
+    font-size: clamp(15px, 1.9dvh, 21px);
+    margin: 0;
+  }
+  .home .shipLabel {
+    grid-area: ship;
+    display: block;
+    align-self: end;
+    margin-bottom: 8px;
+    max-width: 54vw;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+    text-shadow:
+      0 1px 6px black,
+      0 1px 2px black;
+  }
+  .home .shipLabel::before,
+  .home .shipLabel::after {
+    content: none;
+  }
+  .home .shipLabel small {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .home nav {
+    grid-area: menu;
+    margin: 0;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .home nav button {
+    height: auto;
+    min-height: clamp(44px, 6.3dvh, 64px);
+    font-size: clamp(14px, min(4.25vw, 2.5dvh), 22px);
+    letter-spacing: 0.04em;
+    gap: 0.6em;
+    line-height: 1.12;
+    text-align: left;
+    padding: 5px clamp(8px, 2.6vw, 20px);
+    border: 1px solid #8bcdef35;
+    background: linear-gradient(110deg, #112336ed, #091523e8);
+    touch-action: manipulation;
+  }
+  .home nav button:is(.selected, :focus-visible):enabled {
+    background: linear-gradient(105deg, #ffa25d, #ff7024);
+    color: #080e13;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%);
+  }
+  .home nav button:first-child {
+    grid-column: 1 / -1;
+  }
+  .home nav button:not(:first-child) svg:last-child {
+    display: none;
+  }
+  .home footer {
+    grid-area: footer;
+    padding-top: 8px;
+    gap: 8px;
+  }
+  .home footer .status {
+    font-size: 10px;
+    margin-left: auto;
+  }
+  .home footer > div:first-child {
+    display: none;
+  }
+
+  /* Keep overlay headers fixed while the content scrolls independently. */
+  body:not([data-screen='play']) .veil {
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .panel.menu-panel {
+    max-height: 100%;
+    width: min(100%, 610px);
+    font-size: clamp(17px, 2dvh, 22px);
+    overflow-wrap: anywhere;
+  }
+  .menu-panel header {
+    flex: none;
+    padding: 8px 10px 8px 18px;
+    gap: 0.6em;
+  }
+  .menu-panel h2 {
+    font-size: clamp(15px, 4vw, 22px);
+    letter-spacing: 0.045em;
+  }
+  .menu-panel article {
+    min-height: 0;
+    padding: 0.7em clamp(12px, 4vw, 26px) 1.25em;
+    overscroll-behavior: contain;
+  }
+  .menu-panel :is(button, label, select, input:not([type='checkbox']), summary) {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  .menu-panel :is(input, select, label button) {
+    font-size: 16px;
+  }
+  .menu-panel input[type='checkbox'] {
+    width: 24px;
+    height: 24px;
+    flex: none;
+  }
+  .menu-panel .range-setting input {
+    padding: 0;
+    margin: 0;
+    touch-action: pan-y;
+  }
+  .menu-panel output {
+    text-align: right;
+    width: 3em;
+    flex: none;
+  }
+  .menu-panel :is(label, .row) > :first-child {
+    min-width: 0;
+  }
+  .menu-panel .row > strong {
+    flex: none;
+  }
+  .menu-panel summary {
+    padding-block: 0.75em;
+  }
+  .menu-panel .tabs button {
+    font-size: 15px;
+    padding: 0.5em 0.3em;
+  }
+  .menu-panel .settings-tabs,
+  .menu-panel .difficulty-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 0.4em;
+  }
+  .menu-panel label button {
+    min-width: 64px;
+  }
+}
+@media (max-width: 570px), (max-height: 690px) {
+  .home .resume-suffix {
+    display: none;
+  }
+}
+@media (max-height: 690px) {
+  .home .tagline {
+    display: none;
+  }
+}
+@media (max-width: 510px) {
+  .menu-panel .difficulty-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .menu-panel .range-setting {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    padding-bottom: 0;
+  }
+  .menu-panel .range-setting input {
+    grid-area: 2 / 1 / 3 / 3;
+    width: 100%;
+    max-width: none;
+  }
+  .menu-panel .range-setting output {
+    grid-area: 1 / 2;
+  }
+  .menu-panel .choice-setting select {
+    max-width: 62%;
+  }
+  .menu-panel .settings-tabs button {
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 375px) {
+  .home nav button {
+    font-size: 14px;
+    letter-spacing: 0.015em;
+  }
+  .home .mast > span:last-child {
+    max-width: 10em;
+  }
+}
+@media (orientation: landscape) and (any-pointer: coarse) and (min-height: 691px) {
+  .home {
+    grid-template-columns: minmax(260px, 38vw) 1fr;
+    grid-template-rows: auto auto auto minmax(min-content, 1fr) auto;
+    grid-template-areas:
+      'mast tools'
+      'title title'
+      'story story'
+      'menu ship'
+      'footer footer';
+  }
+  .home .tools,
+  .home .shipLabel {
+    justify-self: end;
+  }
+  .home nav {
+    grid-template-columns: 1fr;
+  }
+  .home nav button {
+    min-height: clamp(44px, 5.5dvh, 60px);
+    padding-inline: 1em;
+  }
+}
+@media (orientation: landscape) and (max-height: 690px) {
+  .home {
+    --gutter: clamp(10px, 3vw, 32px);
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(min-content, 1fr) auto;
+    grid-template-areas:
+      'mast title tools'
+      'menu menu menu'
+      'footer footer footer';
+    column-gap: 6px;
+    padding-block: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-bottom));
+  }
+  .home .mast {
+    justify-content: center;
+    width: 44px;
+  }
+  .home .mast > span:last-child,
+  .home .subtitle {
+    display: none;
+  }
+  .home .wordmark {
+    font-size: clamp(15px, min(3.8vw, 7dvh), 36px);
+  }
+  .home .wordmark span {
+    display: inline;
+    font-size: inherit;
+  }
+  .home .tools,
+  .home .shipLabel {
+    justify-self: end;
+  }
+  .home .shipLabel {
+    grid-area: menu;
+    max-width: 30vw;
+    text-align: right;
+  }
+  .home nav {
+    width: min(100%, clamp(288px, 50vw, 510px));
+    align-self: center;
+  }
+  .home nav button {
+    gap: 0.5em;
+    padding-inline: 8px;
+  }
+  .menu-panel header {
+    padding-block: 3px;
+  }
+}
+@media (orientation: landscape) and (max-width: 510px) {
+  .home .shipLabel {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 390px) {
+  .home .wordmark span {
+    display: block;
+  }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .home footer {
+    display: none;
+  }
+}

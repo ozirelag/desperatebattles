@@ -10,7 +10,15 @@ Fly the VX–07 Kestrel, GD–12 Vigil or DN–31 Solstice in **Operation Last L
 
 **[Flight manual and control reference](FLIGHT-MANUAL.md)** · [Development and verification log](DEVELOPMENT.md) · [Licenses](public/licenses.txt)
 
-## Shipyard in 1.2.0
+## Mobile and spaceflight in 1.3.0
+
+On a phone or tablet, start with **Training**. Steer with the left thumb, set the **Thrust** slider, tap **Track** and hold **Fire**. **Shield** toggles protection and **Hull** opens engineering. Use **More** for roll, lateral flight, repairs, the rear view and other commands. The game supports portrait and landscape. Use **Settings → Flight → Touch controls** to override touch detection. See the [touch reference](https://sdruckerfig.github.io/desperatebattles/manual/#touch-controls).
+
+Flight assist is on by default. **Settings → Flight → Newtonian flight** turns the throttle into a direct thrust command. Accelerate, press **0** or tap **Cut**, then turn to face another direction. Your course and speed stay fixed until another force acts. Hold **Z** or **Brake** to fire the retro thrusters. **Free rotation** also lets you coast through a turn. Both choices persist between sessions.
+
+The Shipyard shows loaded mass and acceleration. Refit a lighter hull or add engine packs to change how fast it responds. Campaign saves retain velocity and spin, and older saves begin with zero angular velocity. Earlier trial boards are preserved separately because the new flight model changes scores.
+
+## Shipyard
 
 [**Open the Shipyard**](https://sdruckerfig.github.io/desperatebattles/play/?shipyard=1) · [**Watch the credits**](https://sdruckerfig.github.io/desperatebattles/play/?credits=1)
 
@@ -20,7 +28,7 @@ Fly the VX–07 Kestrel, GD–12 Vigil or DN–31 Solstice in **Operation Last L
 
 [**Challenge Breakwater**](https://sdruckerfig.github.io/desperatebattles/play/?shipyard=1#challenge=DB1.WyJCcmVha3dhdGVyIiwiaW50ZXJjZXB0b3IiLCJlbWJlciIsWzEsMSwxLDEsMCwxLDEsMiwwLDFdLFsyMiw0LDgsOCw4LDgsNDJdXQ) to try that exact design against your own ship. It carries six torpedoes, two repair kits, 22 points forward and four aft.
 
-**Compare the results.** Return to **Trials → Run comparison**. The same automatic pilot flies your draft A and reference B through four fixed encounters. Expand any result to see when and where the first hit reached the hull. Only A competes for this browser's top twelve. **Change B** lets you pick a saved fit or a ranked design, including those on the separate three-trial board. **Load B** copies it into A.
+**Compare the results.** Return to **Trials → Run comparison**. The same automatic pilot flies your draft A and reference B through four fixed encounters. Expand any result to see when and where the first hit reached the hull. Only A competes for this browser's top twelve. **Change B** lets you pick a saved fit or a ranked design, including earlier three- and four-trial designs. **Load B** copies it into A.
 
 **Share a challenge.** Choose **Copy draft challenge link** to send another pilot your design as B. The link carries only the blueprint. Opening it leaves both pilots' saves and scores intact. The **Library** also stores up to 24 local blueprints and accepts DB1 codes. **Use ship** selects a design for new campaigns and skirmishes. To change an existing campaign ship, dock at a safe relay and press **Y**.
 
@@ -30,7 +38,7 @@ The credits run for 16 seconds, with four seconds per shot. Use **Space** to pau
 
 ## Run locally
 
-Use Node.js 22.12 or later, npm and a current desktop browser with WebGL 2 and hardware acceleration. Development was tested with Node 26.12.1 and npm 11.20.0. Run these commands in the directory containing package.json.
+Use Node.js 22.12 or later, npm and a current mobile or desktop browser with WebGL 2 and hardware acceleration. Development was tested with Node 26.12.1 and npm 11.20.0. Run these commands in the directory containing package.json.
 
 ```sh
 npm install
@@ -67,7 +75,7 @@ Progress is stored in the current browser's localStorage. One automatic campaign
 | Area | Contents |
 | --- | --- |
 | Shipyard | Three hulls, four liveries, ten equipment types, fitting advice, six shield faces, shared reserve, energy forecast, blueprint codes, challenge links and four playable or automated trials |
-| Flight and combat | Six-axis motion, assisted and inertial settings, roll, throttle, boost, brake, lead calculation, cooling, shields, collisions, guided photon torpedoes and eight damageable systems |
+| Flight and combat | Six-axis motion with force and torque limits, assisted or Newtonian flight and optional free rotation, roll, throttle, boost, brake, lead calculation, cooling, shields, collisions, guided photon torpedoes and eight damageable systems |
 | Strategic layer | 100 seeded sectors, five installations, independent fleet routes, reinforcement, active sieges, coverage discounts, loss penalties, supplies, emergency tow, docking and mission evaluation |
 | Encounters | Six original ship classes with different movement, support, aiming and evasion behavior. Four difficulty profiles change the formations, reaction intervals, pressure and targeting assistance |
 | Presentation | Animated menu ship, procedural star and planet shaders, rings, nebulae, anomalies, salvage, asteroid fields, moving stations, cockpit geometry, live rear camera, 3D radar, scanner, alternate views and adaptive procedural music |
@@ -77,7 +85,8 @@ Progress is stored in the current browser's localStorage. One automatic campaign
 
 - `index.html` and `src/site/` implement the public website, game gallery, soundtrack and interactive hangar. The ship renderer loads as you approach the hangar. The [trial comparison](https://sdruckerfig.github.io/desperatebattles/#challenge) is generated by Vite from two runs of the game’s benchmarks. Visitors can inspect all four reports without changing their saved scores. The `/manual/` route builds from FLIGHT-MANUAL.md.
 - `play/index.html` is the game entry point. The trailer opens it with `?trailer=1` in a separate frame. `src/showcase/FlightReel.js` replays a 36-second scripted rescue through the simulation without writing a save or score.
-- `src/main.js` checks graphics availability. `src/core/Game.js` dispatches commands, runs a fixed 60 Hz accumulator and consumes simulation events. `Input.js` combines pointer, keyboard and standard controller state, clearing held inputs on focus loss.
+- `src/main.js` checks graphics availability. `src/core/Game.js` dispatches commands, runs a fixed 60 Hz accumulator and consumes simulation events. `Input.js` combines mouse, keyboard, touch and standard controller state, clearing held inputs on focus loss. `TouchFlight.js` uses per-pointer capture to let pilots steer, boost and fire simultaneously.
+- `src/simulation/Dynamics.js` integrates body-frame forces and rate control at 60 Hz. `Collisions.js` sweeps the ship against moving contacts, asteroids and stations. Projectiles inherit the launching ship’s velocity. The aiming computer calculates interception in that frame.
 - `src/simulation/Simulation.js` owns campaign state, deterministic random state, commands, scoring and versioned serialization. `Galaxy.js` generates the board, routes fleets and processes sieges. Only the active sector has full 3D entities. `Flight.js`, `Combat.js` and `Navigation.js` implement motion and power, contact behavior and swept projectile tests, route quotes, transit and docking.
 - `src/configuration/Design.js` validates ship designs and derives performance from hull and equipment. `src/simulation/Shields.js` resolves impacts in hull coordinates, recharges from a single budget and handles transfers. `Trials.js` uses the regular flight simulation. `src/persistence/Blueprints.js` stores and shares designs independently of campaign state.
 - `src/ui/Credits.js` drives the credit sequence. `src/rendering/CreditScene.js` stages the fleet on the existing WebGL context. The Shipyard preview releases its own canvas context on exit.
@@ -88,7 +97,9 @@ Progress is stored in the current browser's localStorage. One automatic campaign
 
 ## Verification and limits
 
-See [DEVELOPMENT.md](DEVELOPMENT.md) for current test results, browser coverage, performance samples and remaining checks. The 1.1 suite included 240 complete campaign runs with the reference pilot. Browser review of 1.1 was blocked by a plugin timeout. A version 1.0 browser playthrough of Pilot seed **ZY2V01L5** finished with six fleets removed, five relays surviving and a score of 11,876.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for current test results, browser coverage, performance samples and remaining checks. The release tests include 240 deterministic campaign runs, motion and energy equations, saved momentum, high-speed impacts and a simulated two-thumb rescue.
+
+Tactical flight uses a local inertial frame and an effective scalar moment of inertia. The simulation omits orbital gravity, relativistic effects, structural flex, changing propellant mass and pilot g-load injury. Stations and rocks are treated as massive bodies. Jump corridors transfer between local reference frames. Travel time and close combat retain the game's accelerated pacing.
 
 The game uses a single local campaign slot and has no cloud sync. Generated scores, synth communications and procedural scenery keep the package small. Fleet positions are strategic records outside the active sector. Docking service and resource pickup are automatic once their conditions are met. Damage to navigation causes an arrival offset within the chosen sector. The simulation tests sample seeds and cannot establish that every person can win every generated configuration. Physical controllers, listening tests and other browser engines still need hands-on verification.
 

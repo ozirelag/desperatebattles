@@ -22,6 +22,7 @@ export const weapons = {
   heat: 8.25,
   cooling: 18,
   energy: 3.4,
+  directAssistLimit: 20, // degrees of allowed correction from a centered target
   enemySpeed: 430,
   enemyRange: 1360,
   seekerDamage: 88,
@@ -53,4 +54,17 @@ export const travel = {
   dockingMargin: 45,
   charge: 1.85,
   warp: 3.75,
+}
+
+// Free flight uses SI units. The assisted computer uses the same thrusters to
+// close velocity error. Cruise speeds are computer setpoints, not vacuum drag.
+export const physics = {
+  mainThrust: 1_260_000, // N at balanced power with the stock engine
+  boostThrust: 2_880_000,
+  maneuverThrust: 1_200_000,
+  braking: 300, // m/s², stock emergency retro burn
+  dockingAccel: 140, // m/s², automatic approach
+  angularTorque: 1_680_000, // N m
+  rollTorque: 2_400_000,
+  steeringCost: 0.24,
 }

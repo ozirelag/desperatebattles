@@ -1,9 +1,11 @@
-import { flight, weapons, travel } from './balance.js'
+import { flight, weapons, travel, physics } from './balance.js'
 
 // Hardware version travels with a blueprint. Module counts describe optional
 // additions to a flyable core, so even an empty hull can steer, fight and jump.
 export const hulls = {
   interceptor: {
+    bareMass: 10000,
+    gyration: 3.1,
     label: 'Interceptor',
     call: 'VX–07',
     budget: 18,
@@ -15,6 +17,8 @@ export const hulls = {
     role: 'Fast pursuit',
   },
   guardian: {
+    bareMass: 11900,
+    gyration: 3.35,
     label: 'Guardian',
     call: 'GD–12',
     budget: 20,
@@ -26,6 +30,8 @@ export const hulls = {
     role: 'Relay defense',
   },
   dreadnought: {
+    bareMass: 15100,
+    gyration: 3.55,
     label: 'Dreadnought',
     call: 'DN–31',
     budget: 22,
@@ -149,7 +155,21 @@ export function performanceOf(d) {
     h = hulls[d.hull]
   const push = h.speed * (1 + (m.engines - 1) * 0.11)
   const pivot = h.turn * (1 + (m.thrusters - 1) * 0.105)
+  // Loaded mass in kg. Model a balanced hull with a scalar moment of
+  // inertia about its center of mass. Extra plating loads the outer shell.
+  const mass = h.bareMass + usedSpace(d) * 110 + m.armor * 220
+  const inertia = mass * h.gyration ** 2 + m.armor * 220 * 5 ** 2
+  const drive = 1 + (m.engines - 1) * 0.18
+  const jets = 1 + (m.thrusters - 1) * 0.16
   return {
+    mass,
+    inertia,
+    acceleration: (physics.mainThrust * drive) / mass,
+    boostAccel: (physics.boostThrust * drive) / mass,
+    lateralAccel: (physics.maneuverThrust * jets) / mass,
+    brakeAccel: (physics.braking * 12000 * jets) / mass,
+    angularAccel: (physics.angularTorque * jets) / inertia,
+    rollAccel: (physics.rollTorque * jets) / inertia,
     speed: Math.round(flight.speed * push),
     boostSpeed: Math.round(flight.boostSpeed * push),
     turn: flight.turn * pivot,

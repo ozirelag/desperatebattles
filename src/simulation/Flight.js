@@ -1,7 +1,9 @@
-import { Quaternion, Vector3, Euler, MathUtils } from 'three'
+import { Quaternion, Vector3, MathUtils } from 'three'
 import { flight as cfg } from '../configuration/balance.js'
 import { performanceOf, stock } from '../configuration/Design.js'
 import { absorb, recharge } from './Shields.js'
+import { rotateShip, translateShip } from './Dynamics.js'
+import { resolveCollision } from './Collisions.js'
 
 export const FORWARD = new Vector3(0, 0, -1)
 export function createPlayer(design = stock) {
@@ -10,6 +12,9 @@ export function createPlayer(design = stock) {
     fit,
     pos: new Vector3(),
     vel: new Vector3(),
+    previousPos: null,
+    acceleration: new Vector3(),
+    spin: new Vector3(),
     q: new Quaternion(),
     hitTime: -99,
     impactTime: -99,
@@ -126,10 +131,7 @@ export function systems(s, dt, input) {
 }
 
 const spin = new Quaternion(),
-  rotation = new Euler(),
   facing = new Vector3()
-const desired = new Vector3(),
-  delta = new Vector3()
 
 // Shortest arc in world space retains the pilot's roll and works at either pole.
 export function align(p, dir, step) {
@@ -144,54 +146,22 @@ export function throttle(p, change) {
 
 export function fly(s, dt, input) {
   const p = s.player
-  const fit = p.fit
-  const turn = fit.turn * (0.45 + 0.0055 * p.systems.thrusters)
-  if (input.track && s.target && spend(s, (dt * cfg.trackingCost) / focus(p, 'sensors'))) {
-    const point = s.lead() || s.target.pos
-    align(p, delta.subVectors(point, p.pos).normalize(), turn * dt)
-  } else {
-    rotation.set(
-      (input.pitch || 0) * turn * dt,
-      -(input.yaw || 0) * turn * dt,
-      -(input.roll || 0) * fit.roll * dt,
-      'YXZ'
-    )
-    p.q.multiply(spin.setFromEuler(rotation)).normalize()
-  }
+  const aim =
+    !input.brake && input.track && s.target && spend(s, (dt * cfg.trackingCost) / focus(p, 'sensors'))
+      ? s.lead() || s.target.pos
+      : null
   throttle(p, (input.thrust || 0) * dt * 0.69)
   if (input.brake) p.throttle = 0
   p.boosting = !!input.boost && p.boost > 0.5 && p.energy > 1 && !input.brake
   p.boost = MathUtils.clamp(p.boost + dt * (p.boosting ? -26 : input.boost ? 0 : 13), 0, 100)
-  const effort = Math.hypot(p.throttle, input.strafe || 0, input.lift || 0)
-  spend(s, dt * (fit.thrustCost * effort + (p.boosting ? fit.boostCost : 0)))
-  const force = (0.38 + 0.0062 * p.systems.engines) * focus(p, 'engines') * (p.energy > 0.1 ? 1 : 0.28)
-  const lateral = fit.translation * (0.3 + 0.007 * p.systems.thrusters)
-  desired
-    .set(
-      (input.strafe || 0) * lateral,
-      (input.lift || 0) * lateral,
-      -(p.boosting ? fit.boostSpeed : p.throttle * fit.speed)
-    )
-    .multiplyScalar(force)
-    .applyQuaternion(p.q)
-  if (input.brake) desired.setScalar(0)
-  p.vel.lerp(desired, 1 - Math.exp(-dt * (input.brake ? 8 : input.advanced ? 0.72 : 3.8)))
-  p.pos.addScaledVector(p.vel, dt)
+  // Limit the impulse before debiting a nearly empty supply. No free
+  // acceleration when a single tick would cost more than remains.
+  const supply = Math.min(1, p.energy / (dt * (2 * p.fit.thrustCost + 1)))
+  const steering = rotateShip(p, dt, input, aim, supply)
+  const thrust = translateShip(p, dt, input, focus(p, 'engines') * supply)
+  spend(s, Math.min(p.energy, steering + thrust))
 }
 
 export function collide(s, body) {
-  const p = s.player
-  delta.subVectors(p.pos, body.pos)
-  if (delta.lengthSq() >= (body.radius + 6) ** 2) return
-  if (!delta.lengthSq()) delta.set(0, 0, 1)
-  delta.normalize()
-  p.pos.copy(body.pos).addScaledVector(delta, body.radius + 6)
-  const speed = -p.vel.dot(delta)
-  if (speed > 0) p.vel.addScaledVector(delta, speed * 1.42)
-  // One impact per second. Continuous contact while a thruster is held
-  // against a surface is not a fresh collision every fixed simulation step.
-  if (speed > 35 && s.time - p.impactTime >= 1) {
-    p.impactTime = s.time
-    hurt(s, Math.min(30, speed * 0.085), body.pos)
-  }
+  return resolveCollision(s, body, hurt)
 }

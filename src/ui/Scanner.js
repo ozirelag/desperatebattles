@@ -106,7 +106,7 @@ function sweep(ctx, r, time) {
   ctx.restore()
 }
 
-function beacon(ctx, c, scale) {
+function beacon(ctx, c, scale, r) {
   const x = c.v.x * scale
   const y = c.v.z * scale * tilt
   const h = y - c.v.y * scale * 0.46
@@ -120,9 +120,13 @@ function beacon(ctx, c, scale) {
   const v = c.velocity
   const vx = v.x * scale,
     vy = (v.z * tilt - v.y * 0.46) * scale
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(-r, -r * 0.84, 2 * r, r * 1.68)
+  ctx.clip()
   ctx.setLineDash([3, 3])
   line(ctx, x, h, x + vx, h + vy, color + 'aa')
-  ctx.setLineDash([])
+  ctx.restore()
   line(ctx, x, y, x, h, color + 'bf', 1.4)
   ring(ctx, x, y, 3, color + 'ae')
   ctx.fillStyle = c.selected ? white : color
@@ -140,11 +144,11 @@ function beacon(ctx, c, scale) {
 }
 
 function scope(ctx, sim, s, w, h) {
-  const r = Math.max(20, Math.min(w * 0.412, (h - 120) * 0.603))
+  const r = Math.max(20, Math.min(w * 0.412, w / 2 - 46, (h - 120) * 0.603))
   const cx = w / 2,
     cy = h / 2
   const name = sim.current.code + '  /  ' + sim.current.type.toUpperCase()
-  legend(ctx, name, 16, 22, 19, white)
+  legend(ctx, name, 16, 22, 19, white, 'left', w - 152)
   type(ctx, 'ZOOM  ' + distance(s.range), w - 16, 22, 13, cyan, 'right')
   ctx.save()
   ctx.translate(cx, cy)
@@ -178,8 +182,8 @@ function scope(ctx, sim, s, w, h) {
   ctx.lineTo(-8, 8)
   ctx.closePath()
   ctx.fill()
-  for (const c of s.contacts) if (!c.selected) beacon(ctx, c, r / s.range)
-  for (const c of s.contacts) if (c.selected) beacon(ctx, c, r / s.range)
+  for (const c of s.contacts) if (!c.selected) beacon(ctx, c, r / s.range, r)
+  for (const c of s.contacts) if (c.selected) beacon(ctx, c, r / s.range, r)
   ctx.restore()
   const health = Math.round(s.health * 100)
   type(
@@ -205,7 +209,7 @@ function summary(ctx, sim, s, w, h) {
   const count = enemies.length
   ctx.fillStyle = '#0b1826'
   ctx.fillRect(0, 0, w, h)
-  const fs = w < 342 ? 11 : 13
+  const fs = w < 342 ? 12 : 13
   const step = MathUtils.clamp((h - 115) / 10, 23, 36)
   const fleetRows = Math.min(4, Math.max(1, Math.floor(h / 115)))
   let y = 22
@@ -241,7 +245,7 @@ function summary(ctx, sim, s, w, h) {
     }
     const name =
       c.kind === 'station' ? 'R   ' + c.body.name : String(c.id).padStart(2, '0') + '  ' + c.body.type
-    legend(ctx, name, 16, y, fs + 3, color)
+    legend(ctx, name, 16, y, fs + 3, color, 'left', w * 0.535 - 56)
     type(ctx, String(c.bearing).padStart(3, '0') + '°', w * 0.535, y, fs, white, 'right')
     type(ctx, (c.elevation > 0 ? '+' : '') + c.elevation + '°', w * 0.71, y, fs, white, 'right')
     type(ctx, distance(c.r), w - 16, y, fs, white, 'right')
@@ -295,10 +299,12 @@ export function drawScanner(canvas, sim) {
   if (canvas.width !== Math.round(width * dpi)) canvas.width = Math.round(width * dpi)
   if (canvas.height !== Math.round(height * dpi)) canvas.height = Math.round(height * dpi)
   const g = canvas.getContext('2d')
+  // Reserve room for the contact table in landscape and place it below the
+  // scope on narrow portrait screens. Keep the small labels near 12 CSS px.
   const stack = width < 680 && height > width * 0.84
   const scale = stack
-    ? MathUtils.clamp(Math.min(width / 425, height / 700), 0.7, 1.3)
-    : MathUtils.clamp(Math.min(width / 890, height / 485), 0.62, 1.6)
+    ? MathUtils.clamp(Math.min(width / 320, height / 560), 0.9, 1.3)
+    : MathUtils.clamp(Math.min(width / 890, height / 485), Math.min(1, width / 635, height / 330), 1.6)
   const w = width / scale,
     h = height / scale
   const s = observe(sim)

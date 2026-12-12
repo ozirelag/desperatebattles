@@ -208,8 +208,11 @@ export function strategy(s, dt) {
 export function enter(s, id) {
   s.sector = id
   const p = s.player
+  // Arrival is a new local frame. Never sweep through the previous sector.
+  p.previousPos = null
   p.pos.setScalar(0)
   p.vel.setScalar(0)
+  p.spin?.setScalar(0)
   p.q.identity()
   p.throttle = 0
   p.boosting = false

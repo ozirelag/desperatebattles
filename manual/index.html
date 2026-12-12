@@ -2,12 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#040911" />
     <title>Flight Manual — Desperate Battles: The Final Outpost</title>
     <link rel="icon" href="/mark.svg" />
     <link rel="stylesheet" href="/src/site/base.css" />
     <link rel="stylesheet" href="/src/site/manual.css" />
+    <script type="module" src="/src/site/manual.js"></script>
   </head>
   <body>
     <header class="topbar">
@@ -20,7 +21,13 @@
       <div class="eyebrow">Orbital Defense Fleet</div>
       <h1>Flight manual<span>.</span></h1>
       <div class="guide">
-        <nav aria-label="Flight manual contents"><!--contents--></nav>
+        <nav aria-label="Flight manual contents">
+          <button type="button" aria-controls="chapters" aria-expanded="false" hidden>
+            Jump to section
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 7 7 7-7" /></svg>
+          </button>
+          <div id="chapters"><!--contents--></div>
+        </nav>
         <article><!--manual--></article>
       </div>
     </main>

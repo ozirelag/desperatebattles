@@ -25,7 +25,7 @@ export class ShipPreview {
       )
     canvas.tabIndex = 0
     canvas.style.cursor = 'grab'
-    canvas.style.touchAction = 'none'
+    canvas.style.touchAction = 'pan-y pinch-zoom'
     this.visible = true
     this.clock = 0
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
@@ -57,19 +57,29 @@ export class ShipPreview {
     on(canvas, 'pointerdown', (e) => {
       if (!e.isPrimary || e.button !== 0) return
       this.pointer = e
-      this.setRotating(false)
+      this.dragging = e.pointerType !== 'touch'
+      if (this.dragging) this.setRotating(false)
       canvas.setPointerCapture(e.pointerId)
       canvas.style.cursor = 'grabbing'
     })
     on(canvas, 'pointermove', (e) => {
       if (this.pointer?.pointerId !== e.pointerId) return
-      this.orbit((e.clientX - this.pointer.clientX) * 0.012, (e.clientY - this.pointer.clientY) * 0.012)
+      const dx = e.clientX - this.pointer.clientX
+      const dy = e.clientY - this.pointer.clientY
+      // Touch scrolling through the preview should not stop its auto-spin.
+      // Start with a horizontal swipe, then drag freely to tilt and rotate.
+      if (!this.dragging && Math.abs(dx) < Math.max(6, Math.abs(dy))) return
+      this.dragging = true
+      this.orbit(dx * 0.012, dy * 0.012)
       this.pointer = e
     })
-    on(canvas, 'lostpointercapture', () => {
+    const release = (e) => {
+      if (this.pointer?.pointerId !== e.pointerId) return
       this.pointer = null
+      this.dragging = false
       canvas.style.cursor = 'grab'
-    })
+    }
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) on(canvas, name, release)
     on(canvas, 'keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'Home') this.reset()

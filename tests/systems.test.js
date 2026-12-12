@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Simulation } from '../src/simulation/Simulation.js'
 import { coverage, adjustment } from '../src/simulation/Navigation.js'
-import { flight, travel } from '../src/configuration/balance.js'
+import { flight, travel, physics } from '../src/configuration/balance.js'
 import { Input, bindings } from '../src/core/Input.js'
 import { Instructor } from '../src/ui/Guide.js'
 import { read, store, score } from '../src/persistence/Store.js'
@@ -41,10 +41,11 @@ test('tracking competes with propulsion and benefits from sensors', () => {
   const s = new Simulation({ mode: 'skirmish' })
   s.action('shield')
   s.step(1 / 60, { track: true })
-  assert.equal(s.stats.energy, flight.trackingCost / 60)
+  const first = (flight.trackingCost + physics.steeringCost) / 60
+  assert.ok(Math.abs(s.stats.energy - first) < 1e-9)
   s.action('power', 'sensors')
   s.step(1 / 60, { track: true })
-  assert.ok(s.stats.energy < (2 * flight.trackingCost) / 60)
+  assert.ok(s.stats.energy > first && s.stats.energy < 2 * first)
 })
 
 test('standard gamepad axes, dead zone, invert, click retention and brake', () => {

@@ -7,6 +7,16 @@
 
 Choose **Training** for a guided flight from Meridian in the standard VX–07 Kestrel. The Scout holds its position on the galactic map while you learn. You can repeat this sortie without overwriting a campaign.
 
+### Phones and tablets
+
+1. Drag **Thrust** to 30%. Move the **Steer** stick to turn. Once you pass 20 m/s, hold **Brake** until you stop.
+2. Tap **Scan**, then **×** to return. Tap **Hull** to open Engineering. Select **Combat** under **Power priority** and close with **×**.
+3. Open **Map** and tap the Scout’s orange diamond. Check the jump cost, then tap **Engage jump**. Tap **Skip** inside the corridor to arrive early.
+4. Tap **Track** once. Wait for the amber aim cue, then hold **Fire** in short bursts. Tap **Torpedo** for a guided shot.
+5. After the kill, open **Map** and tap Meridian’s hexagon. Jump home and tap **Dock**. The computer guides you into the bay to finish training.
+
+### Keyboard and mouse
+
 1. Tap **3** for 30% thrust or hold **W** until speed passes 20 m/s. Turn with the arrow keys. Hold **Z** until the ship stops. Try **Q** or **E** to slide sideways.
 2. Open **L** to see the relay and nearby traffic. Close with **L**. Open **P**, select **Combat** and close with **P**.
 3. Open **G**. Find the orange Scout marker at the coordinates in the instructor message. Click the sector and choose **Engage jump**, or press **H**. Once inside the corridor, press **H** again to arrive early.
@@ -14,6 +24,49 @@ Choose **Training** for a guided flight from Meridian in the standard VX–07 Ke
 5. After the kill, open **G**, select Meridian's hexagon and jump home. Press **J** to let the approach computer dock the ship. Successful docking completes training.
 
 For immediate combat, select **Skirmish**. Destroy a single formation. The jump network is offline in this mode. To try a custom ship first, open **Shipyard**, change the equipment or shield layout and choose **Test flight**.
+
+## Touch controls
+
+Play in portrait or landscape. **Settings → Flight → Touch controls** defaults to **Automatic**. Select **Always on** to show the controls on any screen or **Off** to hide them. With the controls off, tap the canopy to pause and reopen Settings.
+
+Use both thumbs together. For example, steer with one while holding **Fire** with the other. The stick springs back when you let go. The throttle stays where you set it.
+
+| Control | In flight |
+| --- | --- |
+| Steer | Drag from center to turn. Move farther for a faster turn. **Invert vertical axis** reverses pitch. |
+| Thrust | Drag from −40% reverse through zero to 100% ahead in steps of 5%. |
+| Cut | Set thrust to zero. Coast in Newtonian flight or slow down under flight assist. |
+| Brake | Cut thrust. Hold to stop drift and rotation. |
+| Boost | Hold for a burst of speed. Release to recharge. |
+| Cycle | Select the next hostile. |
+| Track | Tap once to follow the lead cue. Tap again, steer or roll to take over. |
+| Fire | Tap for a pulse or hold for a burst. Watch heat. |
+| Torpedo | Tap to launch at the selected target. The number shows rounds left. |
+| Shield | Toggle all six faces. The readout includes shared reserve. |
+| Hull | Open Engineering for power, shield transfers and repairs. |
+| Scan | Open the scanner. Tap **Cycle** or **Nearest** to select a contact. |
+| Map | Tap a sector to plot it. Turn on **Large grid** when available and drag the chart to reach distant cells. |
+| Pause | Tap the two bars to stop the simulation. Choose **Resume flight** to continue. |
+
+The button beside **Scan** changes with your situation. **Jump** uses the plotted course. Tap **Track** during alignment to speed up a normal departure, then **Skip** in the corridor. At a relay, tap **Dock** to start the approach or **Cancel** to take over. **Refit** opens the Shipyard at a secure campaign berth. Raise thrust to leave the bay.
+
+### More commands
+
+Tap **More** to open or close the extra controls. A tap on the canopy also closes them. The simulation keeps running in the map, scanner, log and Engineering. Close a panel with **×** before pausing. Check **Track** and **Slide** again when you return to flight.
+
+| Under More | Action |
+| --- | --- |
+| Slide | Switch the stick to sideways and vertical movement. You can slide while tracking. Tap **More → Slide** again to steer. |
+| Roll L / R | Hold to roll left or right. |
+| Nearest | Select the closest hostile. |
+| Rear | Look aft. Tap **Front** to face forward. Your beam still points toward the nose. |
+| HUD | Switch between cockpit and minimal display. |
+| Power | Open Engineering, just like **Hull**. |
+| Priority | Cycle shield recharge between Balanced, Approach and Escape. |
+| Repair | Spend a kit and 45 energy to patch the hull and weakest system. The number shows kits left. |
+| Log | Review messages, coordinates and damage by shield face. |
+| Jump | Depart for the plotted sector, including when the main shortcut shows **Dock**. |
+| Dock | Request or cancel automatic approach. |
 
 ## Controls
 
@@ -77,6 +130,8 @@ Navigate menus with the D-pad and select with **A**. **B** returns. In the map, 
 
 Open **Shipyard** and choose a hull. Each comes fully equipped. Switching hulls loads that hull's preset, including its name, paint, modules and shield layout. **Reset hull** restores the current preset. **Undo** steps back through changes. Drag the model or focus it and use the arrows to inspect your ship. **Center** resets the view. When the preview has focus, **Home** centers it and **Space** toggles rotation.
 
+On smaller screens, open **Ship** for the model, hull, paint, name and performance figures. Swipe sideways across the model to rotate it or vertically to scroll. The crosshair centers the view. The pause and play icons stop and restart rotation. Switch tabs to edit modules or shields, then return to **Ship** to review the changes and tap **Save blueprint**.
+
 | Preset | Module space | Performance at balanced power |
 | --- | ---: | --- |
 | VX–07 Kestrel | 18 | Interceptor. 205 m/s cruise, 425 m/s boost, 105°/s turn. No armor. |
@@ -121,13 +176,15 @@ Kestrel starts with Balanced, Vigil with Escort and Solstice with Assault. Try A
 
 Give the ship a name of 1–24 characters and choose its paint. **Use ship** selects your draft for new campaigns and skirmishes. **Save blueprint** keeps a separate copy in this browser's **Library**, which holds up to 24 designs. Give a variant a new name to keep both. Reusing a name asks you to confirm the overwrite. **Load** replaces the current draft and can be undone.
 
-To share a fit, open **Library → Copy my code**. If clipboard access fails, copy the selected text with your keyboard. Another pilot can paste the entire **DB1.** code into the same field and choose **Import code**. The game checks the module budget and shield limits, then loads the draft. Save it to keep it. The code carries the blueprint alone. Campaign progress and scores stay on the original device.
+To share a fit, open **Library → Copy my code**. If clipboard access fails, press and hold the selected text and choose **Copy**, or use your keyboard. Another pilot can paste the entire **DB1.** code into the same field and choose **Import code**. The game checks the module budget and shield limits, then loads the draft. Save it to keep it. The code carries the blueprint alone. Campaign progress and scores stay on the original device.
 
 For a head-to-head comparison, choose **Trials → Copy draft challenge link**. Anyone with the link can see the ship name, hull, paint, modules and shield layout. Opening it sets the shared design as **B** against the recipient's own ship **A**. The recipient can compare immediately or choose **Load B** to try the shared fit. Opening a challenge leaves saved blueprints, the selected ship, scores and campaign untouched.
 
 ## Ship trials
 
 Open **Shipyard → Trials**, select an encounter and press **Test flight** to fly your draft. Each exercise starts with five ships on Admiral difficulty and a fixed deployment. Return to the Shipyard after flying to adjust the draft. Test flights leave campaign progress and High Scores untouched.
+
+On compact screens, the exercise name stays under **Test flight** as you switch tabs. Tap it from any tab to launch. Choose **Back to Shipyard** from the pause menu or debrief to keep editing the same draft.
 
 | Exercise | What to watch |
 | --- | --- |
@@ -136,7 +193,7 @@ Open **Shipyard → Trials**, select an encounter and press **Test flight** to f
 | Dead Six | A Titan and Interceptor draw your attention forward while a second Titan and two Bulwarks close from behind. Watch aft during the opening exchange. |
 | Last Signal | Save Orison from a Regent, two Interceptors and two Bulwarks. The relay loses integrity at a steady rate until every attacker is gone. |
 
-**Last Signal.** Your last hit must land **before 18 seconds**. Docking is offline. Start at zero thrust, hold **X** to track and **Space** to fire, and add **M** for torpedoes. The ship selects a new target after each kill. Orison warns you with five seconds left. If even one attacker remains at the deadline, the relay falls and the trial ends in defeat.
+**Last Signal.** Your last hit must land **before 18 seconds**. Docking is offline. Start at zero thrust. On touch, tap **Track** once and hold **Fire** with one thumb while tapping **Torpedo** with the other. On a keyboard, hold **X** to track and **Space** to fire, and add **M** for torpedoes. The ship selects a new target after each kill. Orison warns you with five seconds left. If even one attacker remains at the deadline, the relay falls and the trial ends in defeat.
 
 ### Compare two designs
 
@@ -146,9 +203,11 @@ Open **Shipyard → Trials**, select an encounter and press **Test flight** to f
 
 Each kill earns 100 points. A clear adds 1,000 points, five per remaining hull point and ten per unused second on the 60-second scoring clock, then deducts one per energy spent. Last Signal uses that same scoring clock but requires rescue before 18 seconds. A defeat or timeout earns only kill points. The game rounds each trial score to a whole point and adds all four.
 
-Only **A** competes for the top twelve places on this browser's **Design leaderboard**. Earlier three-trial scores stay on a separate board. Choose **Load** beside an older design and **Run comparison** to qualify it for the new board. Neither automated comparisons nor test flights change your campaign.
+Only **A** competes for the top twelve places on this browser's **Design leaderboard**. Earlier three-trial designs and four-trial scores from before the physics update remain on separate boards. Choose **Load** beside an older design and **Run comparison** to qualify it for the new board. Neither automated comparisons nor test flights change your campaign.
 
 ## Reading the cockpit
+
+With touch controls active, check the top strip for shield and hull percentages, energy, speed and heat. The row below shows each shield face and shared reserve. An **!** marks an exposed face. Tap **Hull** for the full breakdown.
 
 - **Forward display.** The center mark points along your nose. Brackets frame the selected contact. An edge pointer shows which way to turn when it leaves your field of view. An offset circle predicts where your beam pulses and the moving ship will meet. Amber lock indicates assisted aim within primary range.
 - **Left gauge.** Speed is the magnitude of your velocity in metres per second. A negative throttle commands reverse even though the speed remains positive. Tap a number to set the throttle instantly. The ship needs time to accelerate or slow down. **0** cuts thrust and **Z** brings the ship to a stop faster. Dust trails follow your actual velocity, including sideways drift and reverse. The lower strip tracks available boost.
@@ -177,9 +236,19 @@ An amber outline marks the face toward your selected target. A shot can hit anot
 
 ## Flying and fighting
 
-At balanced power, an intact Kestrel cruises at up to 205 m/s and boosts to 425 m/s. Throttle holds its setting when released, from 40% reverse to full ahead. Boost consumes both energy and a separate charge. Release the control to recharge it. The standard flight computer damps drift. **Advanced flight** retains more momentum, especially after turns. Hold **Z** to arrest drift.
+### Assisted and Newtonian flight
 
-The amber-white primary beam reaches about **2.2 km**. Its energy pulses take time to cross that distance. Use the lead cue, or hold **X** to have the flight computer turn toward it. Tracking turns the nose without adjusting your throttle. It consumes 0.55 energy per second at balanced power. If the range keeps growing, advance under thrust, then brake before overshooting. Fire in short bursts. Depending on the fitted bays you can carry four to eight guided photon torpedoes. Select a hostile and press **M** or right click. Look for the crimson starburst as your torpedo homes in.
+**Flight assist** starts on. Set a speed and the computer fires thrusters to reach it, correct sideways drift and brake when you cut thrust. With balanced power, the stock Kestrel cruises at up to 205 m/s and boosts to 425 m/s. The throttle holds its setting from 40% reverse to full ahead. Boost draws on energy and a separate charge that recovers when released.
+
+**Settings → Flight → Newtonian flight** gives you direct thrust control. Burn for a second, then tap **Cut** or press **0**. Your ship keeps moving at the same speed, even if you turn to look back. There is no automatic speed limit in this mode. Use short burns near a relay. Thrust continues while you use instruments, so cut it before opening the map.
+
+**Read your motion.** The teal circle with wings marks your direction of travel. When moving behind the camera, an amber crossed circle points in the opposite direction. Markers outside the central view stay near the edge. In Newtonian flight the **STOP** reading estimates how far you need to brake at current thruster health and power. For example, a stock Kestrel traveling at 300 m/s needs about 150 m to stop. Hold **Brake** or **Z** for a sustained burn. A brief tap only starts slowing you down.
+
+**Free rotation** is independent of thrust mode. With the gyros on, the jet system arrests rotation after you release the stick. With free rotation on, a short input starts a turn that continues until you countersteer, track a contact or brake. Turning uses energy and takes longer with heavier equipment. Check the loaded mass and acceleration in the Shipyard when you change modules.
+
+### Tracking and fire
+
+The amber-white primary beam reaches about **2.2 km** in your launch frame. Pulses and torpedoes inherit your velocity at launch. The lead cue accounts for drift and disappears if no intercept is reachable before the pulse expires. Use the lead cue, or hold **X** to have the flight computer turn toward it. Tracking turns the nose without adjusting your throttle. The tracker consumes 0.55 energy per second at balanced power, plus the energy used by the steering jets. If the range keeps growing, advance under thrust, then brake before overshooting. Fire in short bursts. Depending on the fitted bays you can carry four to eight guided photon torpedoes. Select a hostile and press **M** or right click. Look for the crimson starburst as your torpedo homes in.
 
 Change your lateral velocity as incoming bolts approach. The Veyr predict straight-line movement. A steady sideways slide is easier to hit than alternating **Q** and **E**. Keep the next escape route in mind before chasing a retreating contact through rocks.
 
@@ -269,4 +338,4 @@ Docking fully restores energy, hull, all shield faces and reserve, subsystems an
 
 The debrief records duration, kills, fleet outcomes, energy spent, accuracy, damage and score. Preserving installations, finishing promptly and using resources efficiently improve your evaluation. Difficulty multiplies the score. **High Scores** retains the top 20 campaign and skirmish results, including their seeds. Storage belongs to this browser profile and site address. Clearing site data erases these records.
 
-Use **Settings → Video** for fullscreen, resolution, particle glow, camera motion, impact flashes and performance readings. Low renders at 70% resolution, Medium at 100%, and High uses the display pixel ratio up to 160%. Turn down resolution first if aiming feels uneven. **Settings → Audio** separates music, effects, ambience and communications. Browser sound begins after an input gesture.
+Use **Settings → Video** for fullscreen where supported, resolution, particle glow, camera motion, impact flashes and performance readings. Low renders at 70% resolution, Medium at 100%, and High uses the display pixel ratio up to 160%. Turn down resolution first if aiming feels uneven. **Settings → Audio** separates music, effects, ambience and communications. Browser sound begins after an input gesture.

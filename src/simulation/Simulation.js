@@ -10,7 +10,7 @@ import { transfer, transferAmount, TRANSFER_FEE, priorities } from './Shields.js
 const modes = ['campaign', 'training', 'skirmish']
 const presets = ['balanced', 'engines', 'shields', 'combat', 'sensors']
 const nearest = (a, b) => a.distanceToSquared(b.pos)
-const vectors = new Set(['pos', 'vel', 'contact', 'hitDir', 'dir'])
+const vectors = new Set(['pos', 'vel', 'contact', 'hitDir', 'dir', 'spin', 'launchVelocity'])
 const shieldStats = () => ({ absorbed: Array(6).fill(0), leaks: Array(6).fill(0), reserveSpent: 0 })
 const validAmount = (n) => Number.isFinite(n) && n >= 0
 
@@ -59,7 +59,7 @@ function restorePlayer(data) {
   )
     throw Error('Invalid shield record')
   for (const key of Object.keys(p)) {
-    if (key === 'fit' || key === 'shield') continue
+    if (key === 'fit' || key === 'shield' || key === 'previousPos' || key === 'acceleration') continue
     if (legacy && ['faces', 'lastFace', 'lastBreach', 'priority'].includes(key)) continue
     if (Object.hasOwn(saved, key)) p[key] = saved[key]
   }
@@ -68,6 +68,7 @@ function restorePlayer(data) {
       throw Error('Invalid supply record')
     p[key] = Math.max(0, Math.min(p[key], p.fit[key]))
   }
+  if (!p.spin?.isVector3 || !p.spin.toArray().every(Number.isFinite)) throw Error('Invalid rotation')
   data.player = p
 }
 
@@ -156,7 +157,14 @@ export class Simulation {
 
   lead() {
     if (!this.target || this.player.systems.targeting < 12) return null
-    return intercept(this.player.pos, this.target, weapons.speed, new Vector3())
+    return intercept(
+      this.player.pos,
+      this.target,
+      weapons.speed,
+      new Vector3(),
+      this.player.vel,
+      weapons.range / weapons.speed
+    )
   }
 
   suggest() {
@@ -256,6 +264,7 @@ export class Simulation {
       if (this.result) return
     }
     strategy(this, dt)
+    this.player.acceleration.setScalar(0)
     systems(this, dt, input)
     if (this.jump) jump(this, dt, input)
     else {
@@ -310,7 +319,7 @@ export class Simulation {
   save() {
     // Store charge per face, never a second total or cached blueprint stats.
     const { events, pool, ...state } = this
-    const { fit, shield, ...player } = this.player
+    const { fit, shield, previousPos, acceleration, ...player } = this.player
     return JSON.stringify({ version: 2, ...state, player }, (k, v) =>
       vectors.has(k) && v?.isVector3 ? v.toArray() : v
     )

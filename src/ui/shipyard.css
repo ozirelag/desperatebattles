@@ -94,10 +94,12 @@
 .yard .yard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(405px, 1fr);
-  gap: clamp(14px, 2vw, 55px);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: clamp(14px, 2vw, 55px);
   min-height: 0;
 }
 .yard .yard-left {
+  grid-area: 1 / 1 / -1 / 2;
   display: grid;
   grid-template-rows: auto minmax(140px, 1fr) auto auto;
   gap: 1.35vh;
@@ -172,7 +174,7 @@
   width: 100%;
   height: 100%;
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
 }
 .yard-stage canvas:active {
   cursor: grabbing;
@@ -255,16 +257,17 @@
   color: var(--blue);
 }
 .yard .yard-right {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-area: 2 / 2;
   background: #07101be8;
   border: 1px solid var(--line);
   min-height: 0;
 }
 .yard #yard-tabs {
-  grid-template-columns: repeat(4, 1fr);
+  grid-area: 1 / 2;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-bottom: 0;
 }
 .yard #yard-tabs button {
   background: #0d1927;
@@ -458,82 +461,322 @@
     padding: 0.95em;
   }
 }
-@media (max-width: 959px), (max-height: 605px) {
-  .yard {
-    display: block;
-    padding: 15px;
+.yard [hidden],
+.yard #yard-trial,
+.yard #yard-draft,
+.yard .model-actions svg {
+  display: none;
+}
+@media (any-pointer: coarse) {
+  .yard button,
+  .yard .part .stepper,
+  .yard #paint button,
+  .yard summary,
+  .yard .shield-layout input {
+    min-height: 44px;
+    min-width: 44px;
   }
-  .yard .yard-grid {
-    display: block;
-  }
-  .yard .yard-left {
-    margin: 14px 0;
-    grid-template-rows: auto clamp(220px, 50vh, 450px) auto auto;
-  }
-  .yard #yard-page {
-    max-height: 65vh;
-  }
-  .yard .yard-foot {
-    position: sticky;
-    bottom: -15px;
-    background: #050c18;
-    padding: 12px 5px;
-    flex-wrap: wrap;
+  .yard #ship-name,
+  .yard #ship-code,
+  .yard #challenge-url {
+    font-size: 16px;
+    min-height: 44px;
   }
 }
-@media (max-width: 580px) {
-  .yard {
-    padding: 10px;
-    font-size: 14px;
+
+/* The editor and the ship overview use the same space on phones. Keep both
+   the section switcher and flight actions outside that scrolling region. */
+.yard.compact {
+  --side: clamp(8px, 2.2vw, 20px);
+  --edge-gap: clamp(4px, 1dvh, 10px);
+  padding: max(var(--edge-gap), env(safe-area-inset-top)) max(var(--side), env(safe-area-inset-right))
+    max(var(--edge-gap), env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left));
+  gap: var(--edge-gap);
+  font-size: clamp(16px, 2.3vw, 19px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(120px, 1fr) auto;
+  overscroll-behavior: contain;
+}
+.yard.compact header {
+  padding: 0;
+  gap: 6px;
+  border: 0;
+}
+.yard.compact header small:first-child {
+  display: none;
+}
+.yard.compact header > div:first-child {
+  min-width: 0;
+}
+.yard.compact h2 {
+  margin: 0 0 2px 2px;
+  font-size: clamp(16px, 4vw, 24px);
+}
+.yard.compact #yard-draft {
+  display: block;
+  color: var(--blue);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yard.compact .yard-actions,
+.yard.compact .yard-name,
+.yard.compact .part,
+.yard.compact .code-actions {
+  gap: 5px;
+}
+.yard.compact button,
+.yard.compact summary {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.yard.compact button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.035em;
+  padding: 0.45em 0.6em;
+}
+.yard.compact .yard-actions button,
+.yard.compact .part button {
+  flex-shrink: 0;
+  min-width: 44px;
+}
+.yard.compact .yard-actions .square {
+  padding: 0;
+  font-size: 17px;
+}
+.yard.compact .yard-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.yard.compact #yard-tabs {
+  grid-area: 1 / 1;
+  grid-template-columns: 0.85fr 1.02fr 1.12fr 0.95fr 1.15fr;
+}
+.yard.compact #yard-tabs button {
+  padding: 0.5em 0.1em;
+  font-size: clamp(13px, 3.65vw, 17px);
+  letter-spacing: 0.025em;
+}
+.yard.compact .yard-left,
+.yard.compact .yard-right {
+  grid-area: 2 / 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 10px;
+}
+.yard.compact .yard-left {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto clamp(244px, 39dvh, 440px) auto auto;
+  padding-block: 8px;
+  gap: 8px;
+  align-content: start;
+}
+.yard.compact #hull-picks {
+  gap: 4px;
+}
+.yard.compact #hull-picks button {
+  text-align: center;
+  padding: 0.55em 0.1em;
+  font-size: clamp(12.5px, 3.5vw, 17px);
+  letter-spacing: 0.015em;
+}
+.yard.compact #hull-picks small {
+  letter-spacing: 0;
+  margin-bottom: 0.2em;
+}
+.yard.compact #yard-id {
+  top: 7px;
+  left: 10px;
+}
+.yard.compact .yard-stage canvas {
+  top: 20px;
+  height: calc(100% - 74px);
+}
+.yard.compact .yard-ring {
+  height: 65%;
+  top: 45%;
+}
+.yard.compact .model-actions,
+.yard.compact #paint {
+  bottom: 5px;
+  gap: 3px;
+}
+.yard.compact .model-actions {
+  right: 5px;
+}
+.yard.compact #paint {
+  left: 5px;
+}
+.yard.compact #paint button,
+.yard.compact .model-actions button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.yard.compact #paint i {
+  width: 24px;
+  height: 24px;
+}
+.yard.compact .yard-name {
+  align-items: flex-end;
+  gap: 0.6em;
+}
+.yard.compact .yard-name label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  font-size: 13px;
+}
+.yard.compact .yard-name button,
+.yard.compact .part small {
+  font-size: 14px;
+}
+.yard.compact #ship-name,
+.yard.compact #ship-code,
+.yard.compact #challenge-url {
+  min-height: 44px;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.yard.compact #yard-page {
+  padding: clamp(9px, 2.5vw, 24px);
+}
+.yard.compact .part .stepper {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 20px;
+}
+.yard.compact .shield-layout input {
+  width: auto;
+  margin: 0;
+  min-height: 44px;
+  touch-action: pan-y;
+}
+.yard.compact .shield-layout .part {
+  padding: 0.45em 0;
+}
+.yard.compact .shield-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.yard.compact .shield-options button {
+  padding: 0.5em 0.15em;
+}
+.yard.compact .code-actions button {
+  flex: 1;
+}
+.yard.compact .yard-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10em 10em;
+  padding-top: var(--edge-gap);
+  gap: 6px;
+}
+.yard.compact .yard-foot button {
+  min-width: 0;
+  min-height: 46px;
+  padding: 0.28em 0.4em;
+  gap: 0.5em;
+}
+.yard.compact .yard-foot button[data-id='trial'] {
+  flex-direction: column;
+  gap: 0.15em;
+}
+.yard.compact #yard-trial {
+  display: block;
+  font-size: 10px;
+  color: var(--blue);
+}
+.yard.compact #yard-notice {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 659px) {
+  .yard.compact .yard-foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .yard header small,
-  .yard .yard-name label,
-  .yard .yard-foot button,
-  .yard #hull-picks button {
+  .yard.compact #yard-notice {
+    grid-column: 1 / -1;
+  }
+  .yard.compact .fit-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+    padding: 10px 0;
+  }
+  .yard.compact .fit-stats > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .yard.compact .fit-stats small {
+    letter-spacing: 0.02em;
+  }
+  .yard.compact .fit-stats strong {
+    font-size: 15px;
+    margin: 0;
+  }
+  .yard.compact .load-bar {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .yard.compact .load-bar b {
     font-size: 12px;
+    letter-spacing: 0.02em;
   }
-  .yard .yard-actions,
-  .yard .part,
-  .yard .yard-name label {
-    gap: 4px;
+  .yard.compact .part .cost {
+    letter-spacing: 0;
   }
-  .yard header {
-    gap: 4px;
+}
+@media (max-width: 430px) {
+  .yard.compact .model-actions button {
+    padding: 0;
+    width: 44px;
   }
-  .yard h2 {
-    font-size: 18px;
+  .yard.compact .model-actions span {
+    display: none;
   }
-  .yard #hull-picks button,
-  .yard .yard-actions button {
-    padding: 0.6em 0.25em;
+  .yard.compact .model-actions svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+    stroke-width: 2;
   }
-  .yard .yard-name label {
-    flex-direction: column;
-    align-items: start;
+  .yard.compact .yard-actions button {
+    padding-inline: 0.4em;
+    font-size: 13px;
   }
-  .yard #yard-page {
-    padding: 11px;
+  .yard.compact .shield-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .yard #yard-notice {
-    flex-basis: 100%;
+  .yard.compact .shield-layout .part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 2em 44px;
+    row-gap: 0;
   }
-  .yard .fit-stats {
-    grid-template-columns: repeat(3, 1fr);
+  .yard.compact .shield-layout input {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: 100%;
   }
-  .yard .model-actions {
-    gap: 2px;
-    right: 6px;
-  }
-  .yard .model-actions button {
-    padding: 0.5em 0.3em;
-  }
-  .yard #paint {
-    left: 6px;
-  }
-  .yard #paint button {
-    padding: 3px;
-  }
-  .yard .part .cost {
+  .yard.compact .part .cost {
     font-size: 0.65em;
+  }
+}
+@media (max-height: 480px) {
+  .yard.compact .yard-left {
+    grid-template-rows: auto 218px auto auto;
+  }
+}
+@media (max-height: 480px) and (min-width: 511px) {
+  .yard.compact .yard-foot {
+    grid-template-columns: minmax(0, 1fr) 8em 8em;
+  }
+  .yard.compact #yard-notice {
+    grid-column: auto;
   }
 }

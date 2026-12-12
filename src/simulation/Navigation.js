@@ -1,12 +1,25 @@
 import { Vector3, MathUtils } from 'three'
 import { distance, enter } from './Galaxy.js'
-import { spend, align, collide, FORWARD, createPlayer } from './Flight.js'
-import { travel as cfg } from '../configuration/balance.js'
+import { spend, align, FORWARD, createPlayer } from './Flight.js'
+import { brakeRate } from './Dynamics.js'
+import { travel as cfg, physics } from '../configuration/balance.js'
 
 const dir = new Vector3(),
   axis = new Vector3(),
-  waypoint = new Vector3()
-const separation = new Vector3()
+  waypoint = new Vector3(),
+  separation = new Vector3(),
+  impulse = new Vector3()
+
+function recordPosition(p) {
+  p.previousPos = (p.previousPos ?? new Vector3()).copy(p.pos)
+}
+
+function handover(p) {
+  p.throttle = 0
+  p.boosting = false
+  p.spin.setScalar(0)
+}
+
 // A sector can lose one route while still covered by a second live relay.
 // The map and the debit must use exactly the same endpoint weights.
 export function coverage(s, id) {
@@ -45,8 +58,7 @@ export function begin(s) {
   if (emergency && !to.station?.hp) return s.emit('warning', 'Low energy · select a relay for emergency tow')
   const p = s.player
   s.docked = false
-  p.boosting = false
-  p.throttle = 0
+  handover(p)
   const direction = new Vector3((to.x - from.x) * 0.22, (from.y - to.y) * 0.22, -1).normalize()
   const angle = dir.copy(FORWARD).applyQuaternion(p.q).angleTo(direction)
   s.jump = {
@@ -68,8 +80,16 @@ export function jump(s, dt, input = {}) {
     p = s.player
   // Coupling the targeting computer to the departure beacon accelerates alignment.
   const gain = input.track && !j.emergency ? 1 + p.systems.targeting * 0.007 : 1
-  p.vel.multiplyScalar(Math.exp(-dt * 3))
-  p.pos.addScaledVector(p.vel, dt)
+  // Brake opposite the full drift vector. Integrate only the moving part
+  // of the final step so the drive neither reverses nor overshoots the stop.
+  recordPosition(p)
+  const stopTime = p.vel.length() / brakeRate(p, 1)
+  if (stopTime > 0) {
+    const moving = Math.min(dt, stopTime)
+    const remaining = Math.max(0, 1 - dt / stopTime)
+    p.pos.addScaledVector(p.vel, 0.5 * moving * (1 + remaining))
+    p.vel.multiplyScalar(remaining)
+  }
   if (j.phase === 'align') {
     const match = align(p, j.dir, dt * 1.85 * gain)
     j.progress = MathUtils.clamp(1 - Math.acos(MathUtils.clamp(match, -1, 1)) / (j.angle || 1), 0, 1)
@@ -81,7 +101,11 @@ export function jump(s, dt, input = {}) {
     return
   }
   if (j.phase === 'charge') {
-    j.progress += (dt * gain) / (cfg.charge + (100 - p.systems.drive) * 0.014)
+    const charge = (cfg.charge + (100 - p.systems.drive) * 0.014) / gain
+    // Synchronize the countdown with the braking burn. Excess drift can
+    // add at most one normal charge cycle before the corridor takes over.
+    const advance = stopTime > 0 ? ((1 - j.progress) * dt) / stopTime : dt / charge
+    j.progress += MathUtils.clamp(advance, dt / (charge + cfg.charge), dt / charge)
     if (j.progress >= 1) {
       j.phase = 'warp'
       j.progress = 0
@@ -102,6 +126,8 @@ export function jump(s, dt, input = {}) {
     p.q.setFromAxisAngle(axis.set(0, 1, 0), (s.random() - 0.5) * error * 0.0015)
     s.emit('warning', 'Navigation drift · ' + Math.round(error) + ' m')
   }
+  // The arrival is a new frame of reference, never a swept collision path.
+  recordPosition(p)
   s.emit('arrival', 'Arrived · ' + s.current.code)
 }
 
@@ -112,8 +138,7 @@ export function toggleDock(s) {
     return s.emit('radio', 'Released from dock')
   }
   s.docking = !s.docking
-  s.player.throttle = 0
-  s.player.boosting = false
+  if (s.docking) handover(s.player)
   s.emit('radio', s.docking ? s.station.name + ' · clearance granted' : 'Docking cancelled')
 }
 
@@ -123,6 +148,7 @@ export function service(s) {
   const { power, priority } = p
   Object.assign(p, createPlayer(s.design), { power, priority })
   p.pos.copy(station.pos).add(axis.set(0, 0, station.radius + 83))
+  recordPosition(p)
   s.shots.length = 0
 }
 
@@ -135,52 +161,72 @@ function berth(s) {
   s.emit('dock', s.station.name + ' · fully serviced · ' + s.galaxy.fleets.length + ' fleets left')
 }
 
+// Lead the ship around the relay on a moving waypoint. The arc shrinks
+// into the lit bay once the ship has reached the front of the habitat.
+function approach(s, dist, dt) {
+  const p = s.player,
+    station = s.station
+  const polar = Math.acos(MathUtils.clamp(-dir.z, -1, 1))
+  const turn = Math.max(0, polar - 0.58)
+  const berthRadius = station.radius + cfg.dockingMargin * 0.7
+  const radius = MathUtils.lerp(berthRadius, station.radius + 155, MathUtils.smoothstep(polar, 0.28, 0.95))
+  axis.set(-dir.x, -dir.y, 0)
+  if (axis.lengthSq() < 1e-8) axis.set(1, 0, 0)
+  waypoint.copy(station.pos).add(axis.setLength(radius * Math.sin(turn)))
+  waypoint.z += radius * Math.cos(turn)
+
+  const heading = axis.subVectors(waypoint, p.pos)
+  const range = heading.length()
+  heading.normalize()
+  // v² = 2 a d, reserving thrust to correct lateral drift. Near the
+  // waypoint, cap the distance covered per step to prevent oscillation.
+  const speed = Math.min(p.fit.boostSpeed, Math.sqrt(1.5 * physics.dockingAccel * range), range / (2 * dt))
+  for (const e of s.enemies) {
+    separation.subVectors(e.pos, p.pos)
+    const ahead = separation.dot(heading)
+    if (ahead < 0 || ahead > Math.min(range, 260)) continue
+    const closing = Math.max(1, speed - e.vel.dot(heading))
+    separation.addScaledVector(e.vel, Math.min(1, ahead / closing))
+    separation.addScaledVector(heading, -separation.dot(heading))
+    const margin = e.radius + 40
+    if (separation.lengthSq() > margin * margin) continue
+    if (!separation.lengthSq()) separation.set(0, 1, 0)
+    heading.addScaledVector(separation.normalize(), -margin / Math.max(20, ahead)).normalize()
+  }
+  // All steering axes share one acceleration budget, including reversals.
+  const budget = physics.dockingAccel * dt
+  impulse.copy(heading).multiplyScalar(speed).sub(p.vel).clampLength(0, budget)
+  // If a sideways pass would cut across the habitat, reserve enough
+  // radial thrust to stop outside its surface before spending any on turns.
+  const clearance = Math.max(0, dist - station.radius - cfg.dockingMargin * 0.45)
+  const limit = Math.sqrt(2 * physics.dockingAccel * clearance) - budget
+  const radial = impulse.dot(dir)
+  const allowed = Math.max(-budget, limit - p.vel.dot(dir))
+  if (radial > allowed) {
+    impulse.addScaledVector(dir, -radial)
+    impulse.clampLength(0, Math.sqrt(Math.max(0, budget * budget - allowed * allowed)))
+    impulse.addScaledVector(dir, allowed)
+  }
+  recordPosition(p)
+  p.pos.addScaledVector(p.vel, dt).addScaledVector(impulse, dt * 0.5)
+  p.vel.add(impulse)
+  align(p, dir, dt * 2.45)
+}
+
 export function docking(s, dt) {
   const p = s.player,
     station = s.station
-  if (!station || s.docked) return
-  // The besieged trial relay is solid but cannot receive ships.
-  if (s.rescue) return collide(s, station)
+  if (!station || s.docked || s.rescue) return
   const dist = dir.subVectors(station.pos, p.pos).length()
   dir.normalize()
   const alignment = axis.copy(FORWARD).applyQuaternion(p.q).dot(dir)
+  const captureSpeed = s.docking ? Math.min(cfg.dockingSpeed, physics.dockingAccel * dt) : cfg.dockingSpeed
   if (
     dist <= station.radius + cfg.dockingMargin &&
-    p.vel.length() <= cfg.dockingSpeed &&
+    p.vel.length() <= captureSpeed &&
     alignment > 0.951 &&
     dir.z < -0.819
   )
     return berth(s)
-  if (s.docking) {
-    // Approach via a tangent if the station blocks the direct line to its bay.
-    waypoint.copy(station.pos)
-    const lateral = Math.hypot(dir.x, dir.y)
-    if (dir.z > -0.819) {
-      if (dir.z > 0.4) {
-        axis.set(-dir.x, -dir.y, 0)
-        if (lateral < 0.01) axis.set(1, 0, 0)
-        waypoint.add(axis.setLength(station.radius + 150))
-      }
-      waypoint.z += station.radius + 160
-    } else waypoint.z += station.radius + 20
-    const step = axis.subVectors(waypoint, p.pos)
-    const range = step.length()
-    step.normalize()
-    for (const e of s.enemies) {
-      separation.subVectors(e.pos, p.pos)
-      const ahead = separation.dot(step)
-      if (ahead < 0 || ahead > Math.min(range, 260)) continue
-      separation.addScaledVector(step, -ahead)
-      const margin = e.radius + 40
-      if (separation.length() > margin) continue
-      if (!separation.lengthSq()) separation.set(0, 1, 0)
-      step.addScaledVector(separation.normalize(), -margin / Math.max(20, ahead)).normalize()
-    }
-    const speed =
-      dist > station.radius + 120 ? Math.min(450, range * 0.8 + 30) : Math.min(35, range * 0.7 + 5)
-    p.vel.copy(step.setLength(speed))
-    p.pos.addScaledVector(p.vel, dt)
-    align(p, dir, dt * 2.45)
-  }
-  collide(s, station)
+  if (s.docking && dt > 0) approach(s, dist, dt)
 }

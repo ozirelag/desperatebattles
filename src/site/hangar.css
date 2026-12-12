@@ -207,3 +207,17 @@
     transition: none;
   }
 }
+@media (max-width: 800px) {
+  #hangar .manual-link {
+    margin-top: 1em;
+  }
+  #hangar .bay-tools {
+    font-size: 11px;
+    letter-spacing: 0.07em;
+  }
+  #hangar .bay-stage {
+    max-height: 56svh;
+    margin: auto;
+    width: 100%;
+  }
+}

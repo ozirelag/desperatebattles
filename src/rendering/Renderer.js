@@ -139,7 +139,7 @@ export class Renderer {
       }
     }
   }
-  draw(s, view, settings, time, dt, credits) {
+  draw(s, view, settings, time, dt, credits, touch = false) {
     const { gl, camera, sky, hero, scene, aft } = this
     const w = innerWidth,
       h = innerHeight,
@@ -173,9 +173,13 @@ export class Renderer {
       camera.quaternion.identity()
       camera.fov = 55
       hero.quaternion.copy(shipAngle)
-      const size = Math.min(0.46 * aspect, 0.91),
+      const size = Math.min(aspect <= 1 ? Math.min(0.68 * aspect, 0.43) : 0.46 * aspect, 0.91),
         z = 10.85 / size
-      hero.position.set(z * 0.148 * aspect, z * (-0.03 + (motion ? Math.sin(time * 0.34) * 0.015 : 0)), -z)
+      hero.position.set(
+        z * (aspect <= 1 ? 0.065 : 0.148) * aspect,
+        z * ((aspect <= 1 ? 0.062 : -0.03) + (motion ? Math.sin(time * 0.34) * 0.015 : 0)),
+        -z
+      )
       const off = new T.Quaternion().setFromUnitVectors(
         new T.Vector3(0, 0, -1),
         hero.position.clone().normalize()
@@ -191,7 +195,7 @@ export class Renderer {
       camera.position.copy(p.pos)
       camera.quaternion.copy(p.q)
       if (rear) camera.rotateY(Math.PI)
-      camera.fov = 68
+      camera.fov = 68 + Math.max(0, 1 - aspect) * 20
       const blastAge = time - this.burstAt
       const impulse =
         motion && blastAge >= 0
@@ -201,7 +205,7 @@ export class Renderer {
       camera.fov += impulse * 2.1
       if (motion) {
         const strength =
-          (p.boosting ? 0.0018 : 0.00048) * Math.min(1, p.vel.length() / 100) +
+          (p.boosting ? 0.0018 : 0.00048) * Math.min(1, p.acceleration.length() / 100) +
           Math.max(0, 0.22 - s.time + p.hitTime) * 0.04
         camera.rotateX(Math.sin(time * 64) * strength)
         camera.rotateZ(Math.sin(time * 82) * strength)
@@ -213,7 +217,7 @@ export class Renderer {
     gl.info.reset()
     this.dynamic.visible = warp < 0.7
     const cockpit = s && !minimal && !rear && view === 'flight'
-    if (cockpit && this.frame++ % (rich ? 2 : 5) === 0) {
+    if (cockpit && this.frame++ % (rich ? (touch ? 4 : 2) : 5) === 0) {
       aft.position.copy(s.player.pos)
       aft.quaternion.copy(s.player.q)
       aft.rotateY(Math.PI)
@@ -233,6 +237,9 @@ export class Renderer {
     if (visible)
       this.hud.draw(s, camera, {
         minimal,
+        touch,
+        advanced: settings.advanced,
+        freeSpin: settings.freeSpin,
         rear,
         flashes: settings.flashes,
         reduced: settings.reduced,

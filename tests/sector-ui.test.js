@@ -9,6 +9,7 @@ import { HUD } from '../src/ui/HUD.js'
 import { ink, integrity } from '../src/ui/Instruments.js'
 import { targetFace, recentHit, faceTags, clearShieldPanel } from '../src/ui/ShieldDisplay.js'
 import { consoles, updateConsole } from '../src/ui/Console.js'
+import { drawScanner } from '../src/ui/Scanner.js'
 import { guide } from '../src/ui/Guide.js'
 
 // Record canvas drawing commands without requiring WebGL or a browser.
@@ -17,7 +18,16 @@ function instrument() {
   const bars = []
   const ctx = new Proxy(
     {
+      setTransform(a) {
+        this.horizontalScale = a
+      },
+      getTransform() {
+        return { a: this.horizontalScale }
+      },
       createLinearGradient() {
+        return { addColorStop() {} }
+      },
+      createRadialGradient() {
         return { addColorStop() {} }
       },
       fillText(text) {
@@ -34,7 +44,8 @@ function instrument() {
 
 function flightDisplay(s, view = {}) {
   const { ctx, labels } = instrument()
-  const hud = new HUD({ getContext: () => ctx, clientWidth: 1280, clientHeight: 720 })
+  ctx.canvas = { getContext: () => ctx, clientWidth: 1280, clientHeight: 720 }
+  const hud = new HUD(ctx.canvas)
   const camera = new PerspectiveCamera(75, 16 / 9)
   if (view.rear) camera.rotateY(Math.PI)
   globalThis.window = { devicePixelRatio: 1 }
@@ -145,6 +156,72 @@ function instruments(s) {
   update()
   return { ui, banks, tabs, update }
 }
+
+test('map marks the plotted sector and updates its cost, jump availability and emergency tow', () => {
+  const s = new Simulation({ seed: 'map-overview' })
+  const html = consoles('map', s, {})
+  assert.equal(html.match(/data-id="cell-\d+"/g).length, 100)
+  assert.match(html, /Large grid/)
+  const ui = control()
+  const cells = s.galaxy.sectors.map(() => ({ ...control(), lastChild: { innerHTML: '' } }))
+  ui.querySelectorAll = (selector) => (selector === '.sector' ? cells : [])
+  const relay = s.galaxy.sectors.find((tile) => tile.station && tile.id !== s.sector)
+  s.action('destination', relay.id)
+  updateConsole('map', s, ui)
+  assert.equal(cells[relay.id].querySelector('aria-pressed'), 'true')
+  assert.ok(cells[relay.id].querySelector('aria-label').includes(relay.station.name))
+  assert.match(cells[s.sector].querySelector('aria-label'), /Current sector/)
+  assert.ok(ui.querySelector('#course').innerHTML.includes('Jump cost<strong>' + s.cost() + ' EN'))
+  const jump = ui.querySelector('[data-id="jump"]')
+  assert.equal(jump.disabled, false)
+  s.player.energy = 0
+  updateConsole('map', s, ui)
+  assert.equal(jump.textContent, 'Emergency tow')
+  assert.equal(jump.disabled, false)
+  s.action('destination', s.galaxy.sectors.find((tile) => !tile.station).id)
+  updateConsole('map', s, ui)
+  assert.equal(cells[relay.id].querySelector('aria-pressed'), 'false')
+  assert.equal(jump.disabled, true)
+  assert.equal(jump.textContent, 'Insufficient energy')
+})
+
+test('touch scanner exposes live targeting controls and draws contact data in both orientations', () => {
+  const s = new Simulation({ mode: 'skirmish', seed: 'scanner-controls' })
+  const html = consoles('scanner', s, { nearest: 'N', cycle: 'T', scanner: 'L' })
+  assert.match(html, /data-id="cycle"/)
+  assert.match(html, /data-id="nearest"/)
+  const ui = control()
+  const buttons = [{}, {}]
+  ui.querySelectorAll = (selector) => (selector === '.scan-targets button' ? buttons : [])
+  updateConsole('scanner', s, ui)
+  assert.ok(buttons.every((b) => b.disabled === false))
+  s.action('nearest')
+  const nearest = s.target
+  s.action('cycle')
+  assert.notEqual(nearest, s.target)
+  globalThis.window = { devicePixelRatio: 3 }
+  try {
+    for (const [clientWidth, clientHeight] of [
+      [296, 550],
+      [570, 300],
+      [820, 315],
+    ]) {
+      const { ctx, labels } = instrument()
+      const canvas = { clientWidth, clientHeight, getContext: () => ctx }
+      drawScanner(canvas, s)
+      assert.equal(canvas.width, 2 * clientWidth)
+      assert.equal(canvas.height, 2 * clientHeight)
+      assert.ok(labels.includes('CONTACT'))
+      assert.ok(labels.some((label) => label.includes(s.target.type)))
+      assert.ok(labels.includes('FLEET TRAFFIC'))
+    }
+  } finally {
+    delete globalThis.window
+  }
+  updateConsole('scanner', new Simulation(), ui)
+  assert.ok(buttons.every((b) => b.disabled))
+  assert.match(consoles('tactical', s, {}), /class="panel tactical"/)
+})
 
 test('Engineering previews available transfers, limits, recharge priorities and status as the battle changes', () => {
   const s = new Simulation()

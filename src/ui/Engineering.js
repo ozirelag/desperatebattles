@@ -49,7 +49,7 @@ export function engineering(s, caps) {
   const key = esc(caps.priority || 'I')
   const refit = button(
     'refit',
-    'Refit [' + esc(caps.refit || 'Y') + ']',
+    caps.touch ? 'Refit' : 'Refit [' + esc(caps.refit || 'Y') + ']',
     'primary',
     s.canRefit ? '' : 'hidden disabled'
   )
@@ -64,11 +64,11 @@ export function engineering(s, caps) {
          <h3>Directional shields</h3>
          <div class="row">
            <strong id="shield-status">${esc(shieldStatus(s))}</strong>
-           ${button('shield', '<span id="shield-action">' + shieldAction(s.player) + '</span> [' + esc(caps.shield) + ']')}
+           ${button('shield', '<span id="shield-action">' + shieldAction(s.player) + '</span>' + (caps.touch ? '' : ' [' + esc(caps.shield) + ']'))}
          </div>
          ${faceNames.map(bank).join('')}
          <p>Reinforce a face with up to ${TRANSFER_LIMIT} points from the other five for ${TRANSFER_FEE} energy. Reserve covers overflow from any face.</p>
-         <h3>Recharge priority &nbsp; [${key}]</h3>
+         <h3>Recharge priority${caps.touch ? '' : ' &nbsp; [' + key + ']'}</h3>
          ${tabs('priority', priorities)}
          <p>Balanced shares charge by deficit. Approach fills fore first. Escape fills aft first.</p>
        </div>
@@ -85,7 +85,7 @@ export function engineering(s, caps) {
                '<span id="sys-' +
                k +
                '"></span>' +
-               button('repair-' + k, 'Repair') +
+               button('repair-' + k, 'Repair', '', 'aria-label="Repair ' + title + '"') +
                '</label>'
            )
            .join('')}

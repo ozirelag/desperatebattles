@@ -100,7 +100,7 @@ test('all preset ships can clear the siege manually and in benchmarks', () => {
 
 test('an empty hull runs out of time and receives only points for its kills', () => {
   const modules = Object.fromEntries(Object.keys(stock.modules).map((key) => [key, 0]))
-  const run = runBenchmarks({ ...stock, modules })[3]
+  const run = runBenchmarks({ ...presets[2], modules })[3]
   assert.equal(run.won, false)
   assert.equal(run.reliefTime, null)
   assert.equal(run.time, run.deadline)
@@ -111,7 +111,7 @@ test('an empty hull runs out of time and receives only points for its kills', ()
 
 test('a narrow win is never rounded up to the deadline', () => {
   const modules = Object.fromEntries(Object.keys(stock.modules).map((key) => [key, 0]))
-  Object.assign(modules, { armor: 1, thrusters: 4, beam: 1 })
+  Object.assign(modules, { armor: 3, thrusters: 4, beam: 1 })
   const run = runBenchmarks({ ...presets[1], modules })[3]
   assert.equal(run.won, true)
   assert.equal(run.relayHp, 1)

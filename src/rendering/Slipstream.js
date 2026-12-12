@@ -169,7 +169,7 @@ export class Slipstream {
       clock: { value: 0 },
       bloom: { value: 1 },
     }
-    this.warpOffset = new T.Vector3()
+    this.opticalPosition = new T.Vector3()
     this.grains = makeLayer(this.u, false)
     this.chips = makeLayer(this.u, true)
     scene.add(this.grains, this.chips)
@@ -185,7 +185,7 @@ export class Slipstream {
     const p = s.player
     const speed = p.vel.length()
     const low = settings.quality === 'low'
-    if (!warp || this.sim !== s || this.sector !== s.sector) this.warpOffset.set(0, 0, 0)
+    if (this.sim !== s || this.sector !== s.sector) this.opticalPosition.set(0, 0, 0)
     const dt = this.sim === s ? Math.max(0, s.time - this.time) : 0
     this.sim = s
     this.sector = s.sector
@@ -195,9 +195,13 @@ export class Slipstream {
     const v = u.velocity.value.copy(p.vel)
     if (warp) {
       v.set(0, 0, -1050 * warp).applyQuaternion(p.q)
-      this.warpOffset.addScaledVector(v, dt)
+    } else if (speed > 600) {
+      // Only compress the local dust motion, so a high-speed coast cannot
+      // replace every near particle each frame or produce a strobing canopy.
+      v.setLength(600 + 450 * Math.tanh((speed - 600) / 450))
     }
-    u.eye.value.copy(p.pos).add(this.warpOffset)
+    this.opticalPosition.addScaledVector(v, dt)
+    u.eye.value.copy(this.opticalPosition)
     u.boost.value = T.MathUtils.smoothstep(speed, flight.speed * 0.91, flight.boostSpeed)
     u.intensity.value = Math.max(warp, Math.sqrt(Math.min(1, speed / 50))) * (settings.reduced ? 0.63 : 1)
     u.warp.value = warp

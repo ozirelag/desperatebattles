@@ -1,5 +1,5 @@
 import { faceNames, forecast, hulls, modules, performanceOf, presets } from '../configuration/Design.js'
-import { legacyRankings, library, rankings } from '../persistence/Blueprints.js'
+import { legacyRankings, library, previousRankings, rankings } from '../persistence/Blueprints.js'
 import { challenges } from '../simulation/Trials.js'
 import { button, esc } from './Menu.js'
 
@@ -32,9 +32,14 @@ function picker(ctx) {
     ${group('Fleet issue', presets, 'factory')}
     ${group('Your library', library(), 'stored')}
     ${group(
-      'Four-trial leaderboard',
+      'Current four-trial leaderboard',
       rankings().map((r) => r.design),
       'scored'
+    )}
+    ${group(
+      'Earlier four-trial designs · previous flight model',
+      previousRankings().map((r) => r.design),
+      'previousFour'
     )}
     ${group(
       'Earlier three-trial designs',
@@ -119,22 +124,28 @@ function results(ctx) {
     </section>`
 }
 
-function board(rows, legacy = false) {
+function board(rows, action = 'rank') {
   return rows
     .map(
       (
         { design, score },
         i
       ) => `<div class="part"><strong>${i + 1}. ${esc(design.name)}</strong><b>${score}</b>
-    ${button((legacy ? 'archive-' : 'rank-') + i, 'Load', '', 'aria-label="Load ' + esc(design.name) + '"')}</div>`
+    ${button(action + '-' + i, 'Load', '', 'aria-label="Load ' + esc(design.name) + '"')}</div>`
     )
     .join('')
 }
 
+function archive(title, reason, rows, action) {
+  if (!rows.length) return ''
+  return `<details class="compare-stats"><summary>${title}</summary>
+    <p>${reason} Load a design and run a comparison to rank it under the current flight model.</p>
+    ${board(rows, action)}</details>`
+}
+
 export function trialPage(ctx) {
   if (ctx.picking) return picker(ctx)
-  const other = opponent(ctx),
-    archived = legacyRankings()
+  const other = opponent(ctx)
   const otherLabel = ctx.reference ? (ctx.reference === ctx.shared ? 'Challenge' : 'Pinned') : 'Stock'
   return `<div class="load-bar"><strong>Test flight</strong><b>Admiral · Unranked</b></div>
     <div class="trial-choices">${challenges.map((c, i) => button('choose-' + i, c.name, i === ctx.trial ? 'on' : '', 'aria-pressed="' + (i === ctx.trial) + '"')).join('')}</div>
@@ -153,12 +164,8 @@ export function trialPage(ctx) {
     </div>
     ${ctx.runs && ctx.referenceRuns ? results(ctx) : ''}
     <div class="yard-details"><small>Design leaderboard · this browser</small>
-    <p>Top twelve by total score. Each kill earns 100. A clear earns 1,000 plus 5 per hull point and 10 per second left on the 60-second clock, less energy spent. Last Signal also requires saving Orison.</p>
+    <p>Top twelve across all four trials under the current flight model. Each kill earns 100. A clear earns 1,000 plus 5 per hull point and 10 per second left on the 60-second clock, less energy spent. Last Signal also requires saving Orison.</p>
     ${board(rankings()) || '<p>Run a comparison to place your first design.</p>'}</div>
-    ${
-      archived.length
-        ? `<details class="compare-stats"><summary>Earlier three-trial leaderboard</summary>
-    <p>Load an earlier design and run the four trials to qualify it for the new board.</p>${board(archived, true)}</details>`
-        : ''
-    }`
+    ${archive('Earlier four-trial leaderboard', 'These runs used the previous flight model.', previousRankings(), 'archiveFour')}
+    ${archive('Earlier three-trial leaderboard', 'These runs predate Last Signal.', legacyRankings(), 'archive')}`
 }

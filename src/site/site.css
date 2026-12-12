@@ -191,7 +191,9 @@
   gap: 1em;
 }
 .platform {
-  margin-top: 1.65em;
+  margin-top: 0.6em;
+  min-height: 44px;
+  width: fit-content;
   gap: 0.8em;
   letter-spacing: 0.078em;
 }
@@ -430,6 +432,7 @@ body:has(dialog[open]) {
     display: grid;
     place-items: center;
     width: 44px;
+    flex: none;
     height: 44px;
   }
   #menu {
@@ -439,7 +442,10 @@ body:has(dialog[open]) {
     display: none;
     height: auto;
     width: 100%;
-    padding: 10px var(--gutter) 26px;
+    padding: 10px var(--gutter) max(14px, env(safe-area-inset-bottom));
+    max-height: calc(100dvh - var(--bar));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: #030811fc;
     border-bottom: 1px solid var(--line);
   }
@@ -449,7 +455,7 @@ body:has(dialog[open]) {
   }
   #menu a {
     justify-content: flex-start;
-    width: max-content;
+    width: 100%;
   }
   .topbar .nav-play {
     margin-left: auto;
@@ -461,34 +467,35 @@ body:has(dialog[open]) {
 }
 @media (max-width: 760px), (max-aspect-ratio: 11/10) {
   .hero {
-    padding: 0 var(--gutter) 96px;
-    min-height: max(100svh, 780px);
+    padding: 0 var(--gutter) calc(58px + env(safe-area-inset-bottom));
+    min-height: 100svh;
     justify-content: flex-start;
   }
   .hero-art {
     width: 100%;
     top: var(--bar);
-    height: 66vw;
-    min-height: 300px;
-    max-height: 47vh;
-    object-position: 91% 40%;
+    height: clamp(192px, min(78vw, 43svh), 540px);
+    object-position: 90% 40%;
     mask-image: linear-gradient(transparent, black 10%, black 72%, transparent 98%);
   }
   .hero::after {
     background: linear-gradient(to top, #030811, transparent 50%);
   }
   .hero h1 {
-    font-size: clamp(50px, min(17vw, 9.9vh), 110px);
+    font-size: clamp(48px, min(20vw, 9.75svh), 110px);
     margin: auto;
   }
   .intro {
     text-align: center;
     width: 100%;
-    margin-top: calc(var(--bar) + clamp(219px, min(49vw, 34vh), 400px));
+    margin-top: calc(var(--bar) + clamp(148px, min(64vw, 32svh), 428px));
+  }
+  .platform {
+    margin-inline: auto;
   }
   .intro p {
     font-size: clamp(18px, 4.5vw, 24px);
-    margin: 22px 0;
+    margin: clamp(10px, 2.45svh, 28px) 0;
   }
   .actions,
   .platform {
@@ -504,7 +511,7 @@ body:has(dialog[open]) {
     gap: 0.45em;
   }
   .hero-bottom {
-    bottom: 14px;
+    bottom: max(8px, env(safe-area-inset-bottom));
   }
   .hero-bottom a,
   .hero-bottom button {
@@ -529,7 +536,7 @@ body:has(dialog[open]) {
 @media (max-width: 480px) {
   .topbar {
     gap: 5px;
-    padding-inline: 15px 9px;
+    padding-inline: max(15px, env(safe-area-inset-left)) max(9px, env(safe-area-inset-right));
   }
   .topbar .nav-play {
     padding: 0.55em 0.8em;
@@ -539,16 +546,124 @@ body:has(dialog[open]) {
     display: none;
   }
   .actions {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
     gap: 8px;
   }
-  .actions > * {
-    padding-inline: 0.85em;
+  .actions :is(.launch, .trailer) {
+    padding-inline: 0.35em;
+    font-size: clamp(13px, 3.95vw, 17px);
+    letter-spacing: 0.062em;
   }
   .platform {
-    font-size: 10px;
+    font-size: 11px;
   }
   .caption button {
     width: 44px;
     height: 44px;
+  }
+}
+
+/* Keep launch and sound within reach even when the phone is sideways. */
+@media (orientation: landscape) and (max-height: 530px) and (min-width: 470px) {
+  .hero {
+    justify-content: center;
+    min-height: 100svh;
+    padding: calc(var(--bar) + 8px) var(--gutter) max(46px, env(safe-area-inset-bottom));
+  }
+  .intro {
+    width: fit-content;
+    text-align: left;
+    margin: 0;
+  }
+  .hero-art {
+    height: 100%;
+    width: 100%;
+    top: 3%;
+    object-fit: cover;
+    object-position: 60% 44%;
+    mask-image: none;
+  }
+  .hero::after {
+    background:
+      linear-gradient(90deg, #020610d8 5%, #0206109e 38%, transparent 65%),
+      linear-gradient(transparent 75%, #030811cf);
+  }
+  .hero h1 {
+    font-size: min(8.9vw, 12svh);
+    margin: 0;
+  }
+  .intro p {
+    font-size: clamp(15px, 2.15vw, 19px);
+    margin: 2svh 0;
+    line-height: 1.12;
+  }
+  .hero .actions {
+    display: flex;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+  .hero .actions > * {
+    font-size: clamp(13px, 1.85vw, 17px);
+    padding: 0.55em 0.9em;
+    min-height: 44px;
+    gap: 0.4em;
+    letter-spacing: 0.04em;
+  }
+  .platform {
+    display: none;
+  }
+  .hero-bottom {
+    bottom: max(0px, env(safe-area-inset-bottom));
+  }
+  .hero-bottom :is(a, button) {
+    font-size: 11px;
+  }
+  #menu.open {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 24px;
+  }
+  .mission {
+    grid-template-columns: 43% minmax(0, 1fr);
+    gap: 24px;
+    padding-block: 42px;
+  }
+  .mission h2 {
+    font-size: clamp(35px, 5.75vw, 54px);
+  }
+  .mission .eyebrow {
+    margin-bottom: 1.2em;
+  }
+  .mission p {
+    font-size: 16px;
+  }
+  .mission .manual-link {
+    font-size: 13px;
+  }
+  .caption > div {
+    align-items: start;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .rescue {
+    padding: 48px var(--gutter) 48px 47%;
+    background:
+      linear-gradient(90deg, transparent 20%, #030811d0 60%),
+      url('/media/halcyon.webp') 28% center/cover;
+  }
+}
+@media (max-width: 960px) {
+  .mission,
+  .comparison {
+    padding-block: clamp(40px, 7vw, 64px);
+  }
+  .eyebrow {
+    margin-bottom: 1.45em;
+  }
+}
+@media (max-width: 370px) {
+  .mission h2,
+  .rescue h2 {
+    font-size: 42px;
   }
 }

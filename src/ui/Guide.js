@@ -25,7 +25,14 @@ export function guide(page, settings) {
     'Flight manual',
     `<h3>01 / First sortie</h3>
     <p>Defend the five human relays. Destroy every Veyr fleet before your hull fails or the last relay falls. Training is a guided sortie. Skirmish drops you straight into combat.</p>
+    <h3>Touch flight</h3>
+    <p>Drag the left stick to steer and slide Thrust from reverse to full speed. Hold Brake to stop. Tap Track to follow a target, Cycle to switch, or steer to take over. Hold Fire for the beam. Tap Torpedo for a guided shot.</p>
+    <p>Tap Shield to toggle protection. Hull opens Engineering. More gives you roll, Slide for strafing and lift, repairs, charge priority and the rear camera. Tap Map to pick a destination and engage jump. At a relay tap Dock, then raise thrust to launch.</p>
+    <p>Use the pause icon for Settings → Flight → Touch controls. If controls are off, tap the canopy to pause.</p>
     <p>Visit the Shipyard to name a ship, choose a hull and fit modules within its space budget. Check speed, turn rate and jump cost before launch. Divide 100 shield points between six faces and their shared reserve. A stronger fore shield lets you keep firing head-on for longer.</p>
+    <h3>Spaceflight</h3>
+    <p>The heavier your ship, the longer it takes to accelerate and turn. With flight assist, your computer burns thrust to match the selected speed. Turn on Newtonian flight in Settings → Flight to control thrust directly.</p>
+    <p>In Newtonian flight, tap Cut or press 0 to coast. Turn while coasting to aim independently of your course. A teal circle shows the direction of travel. An amber cross marks the opposite direction when moving behind the camera. STOP estimates braking distance. Hold Brake or ${cap('brake')} to stop. Free rotation keeps your ship turning until you countersteer, brake or track.</p>
     <h3>02 / Intercept</h3>
     <p>Open the map, choose an orange diamond and engage jump. The dashed amber trail predicts the next sector. Alignment and charging are automatic. Hold track during departure to speed up both. Repeat jump in the corridor to skip ahead. Map and instrument views run in real time. Escape closes the view, then pauses.</p>
     <h3>03 / Fight</h3>
@@ -42,7 +49,7 @@ export function guide(page, settings) {
     <p>In Outfit, remove a module to see suggested additions and their trade-offs. <b>Fit</b> keeps installed equipment. <b>Undo</b> reverses the suggestion in one step.</p>
     <p>Choose Trials → Last Signal → Test flight. Save Orison by destroying all five attackers before 18 seconds. Docking is offline. Stay at zero thrust, hold ${cap('track')} to track and ${cap('fire')} to fire, and add ${cap('special')} for torpedoes.</p>
     <p>A is your draft. B starts as the stock ship. Choose <b>Pin draft as B</b> before editing, or use <b>Change B</b> to pick a saved or ranked design. <b>Load B</b> copies it into A. Choose <b>Run comparison</b> to have the same pilot fly both ships through four trials. Open a result to see when the hull first took damage and through which face.</p>
-    <p>Only A competes for the local top twelve. Earlier three-trial scores stay separate. Choose <b>Copy draft challenge link</b> to share your blueprint as B. Opening links, comparing ships and flying trials leave your saved campaign untouched.</p>
+    <p>Only A competes for the local top twelve. Earlier scores stay on their original boards. Choose <b>Copy draft challenge link</b> to share your blueprint as B. Opening links, comparing ships and flying trials leave your saved campaign untouched.</p>
     <h3>07 / Current controls</h3><p>Use the number row or keypad for thrust. 0 cuts thrust, 1–8 set 10–80% and 9 sets full power. The wheel fine-tunes throttle. Escape releases the mouse and pauses. Change bindings in Settings.</p>
     ${Object.entries(settings.keys)
       .map(([k, v]) => '<label>' + label(k) + '<kbd>' + esc(keyCap(v)) + '</kbd></label>')
@@ -59,10 +66,23 @@ export class Instructor {
     this.contact = s.destination
     this.done = new Set()
   }
-  text(s, keys) {
+  text(s, keys, touch = false) {
     const d = this.done,
       sector = s.galaxy.sectors[this.contact].code,
       base = s.galaxy.sectors[this.origin].code
+    if (touch) {
+      if (s.jump || s.docking || s.docked) return ''
+      if (s.stats.kills)
+        return s.station ? 'Tap Dock to resupply.' : 'Map → ' + base + ' → Engage jump to return.'
+      if (s.enemies.length) return 'Tap Track, then hold Fire. Tap Torpedo for a guided shot.'
+      if (!s.stats.jumps) {
+        if (!d.has('fly')) return 'Slide Thrust up to 30%. Steer with the stick. Reach 20 m/s.'
+        if (!d.has('brake')) return 'Hold Brake until you stop.'
+        if (!d.has('scanner')) return 'Tap Scan, then × to return.'
+        if (!d.has('power')) return 'Tap Hull → Combat, then × to return.'
+      }
+      return 'Map → ' + sector + ' → Engage jump to intercept the Scout.'
+    }
     if (s.jump)
       return 'Watch the drive align and charge. Press ' + keys.jump + ' in the corridor to skip transit.'
     if (s.stats.kills)

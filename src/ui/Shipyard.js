@@ -22,6 +22,7 @@ import {
   rankDesign,
   challengeUrl,
   legacyRankings,
+  previousRankings,
 } from '../persistence/Blueprints.js'
 import { fitAdviceMarkup, suggestModules } from './FittingAdvice.js'
 import { trialPage, opponent, totalScore } from './TrialPanel.js'
@@ -29,6 +30,14 @@ import { ShipPreview } from '../rendering/ShipPreview.js'
 import { challenges, runBenchmarks } from '../simulation/Trials.js'
 
 const tools = ['Outfit', 'Shields', 'Trials', 'Library']
+const compactLayout =
+  '(max-width: 959px), (max-height: 605px), (any-pointer: coarse) and (max-width: 1180px), (any-pointer: coarse) and (max-height: 760px)'
+const viewIcon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
+const spinLabel = (moving) =>
+  viewIcon(moving ? 'M9 4v16M15 4v16' : 'M6 4v16l13-8Z') +
+  '<span>' +
+  (moving ? 'Pause spin' : 'Auto spin') +
+  '</span>'
 const row = (label, value) => '<div><small>' + label + '</small><strong>' + value + '</strong></div>'
 const option = (id, title, on, extra = '') =>
   button(id, title, on ? 'on' : '', 'aria-pressed="' + on + '" ' + extra)
@@ -43,32 +52,36 @@ const percent = (n) => Math.round(n * 100) + '%'
 const f = (n) => Number(n.toFixed(2))
 const lookup = (el, id) => el.querySelector('#' + id)
 export function shipyardMarkup(refit) {
-  return `<article class="yard">
+  return `<article class="yard" id="yard">
   <header>
-    <div><small>Orbital Defense Fleet &nbsp; / &nbsp; ${refit ? 'Berthed' : 'Design bureau'}</small><h2>Shipyard</h2></div>
+    <div><small>Orbital Defense Fleet &nbsp; / &nbsp; ${refit ? 'Berthed' : 'Design bureau'}</small><h2>Shipyard</h2><small id="yard-draft"></small></div>
     <div class="yard-actions">${button('undo', 'Undo')}${button('reset', 'Reset hull')}${button('back', icon('close'), 'square', 'aria-label="Exit shipyard"')}</div>
   </header>
   <div class="yard-grid">
-    <section class="yard-left">
+    <div id="yard-tabs" role="group" aria-label="Shipyard sections">
+      ${button('tab-Ship', 'Ship', '', 'aria-controls="yard-ship" hidden')}
+      ${tools.map((t) => button('tab-' + t, t, '', 'aria-controls="yard-page"')).join('')}
+    </div>
+    <section class="yard-left" id="yard-ship" aria-label="Ship design">
       <div id="hull-picks"></div>
       <div class="yard-stage">
         <div class="yard-ring"></div>
         <canvas id="ship-view" aria-label="Ship preview. Drag or use the arrow keys to rotate." tabindex="0"></canvas>
         <small id="yard-id"></small>
-        <div class="model-actions">${button('orient', 'Center')}${button('spin', 'Pause spin')}</div>
+        <div class="model-actions">
+          ${button('orient', viewIcon('M12 1v5m0 12v5M1 12h5m12 0h5M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M10 12h4') + '<span>Center</span>', '', 'aria-label="Center preview"')}
+          ${button('spin', spinLabel(true), '', 'aria-label="Pause spin"')}
+        </div>
         <div id="paint"></div>
       </div>
-      <div class="yard-name"><label>Ship name<input id="ship-name" autocomplete="off" maxlength="24" spellcheck="false"></label>
+      <div class="yard-name"><label>Ship name<input id="ship-name" autocomplete="off" enterkeyhint="done" maxlength="24" spellcheck="false"></label>
         ${button('save', 'Save blueprint')}</div>
       <div id="performance"></div>
     </section>
-    <section class="yard-right">
-      <div id="yard-tabs">${tools.map((t) => button('tab-' + t, t)).join('')}</div>
-      <div id="yard-page" tabindex="-1"></div>
-    </section>
+    <section class="yard-right" id="yard-page" tabindex="-1"></section>
   </div>
   <div class="yard-foot"><div id="yard-notice" role="status"></div>
-    ${button('trial', 'Test flight')}${button('apply', (refit ? 'Refit ship' : 'Use ship') + icon('arrow'), 'primary')}
+    ${button('trial', 'Test flight<small id="yard-trial"></small>')}${button('apply', (refit ? 'Refit ship' : 'Use ship') + icon('arrow'), 'primary')}
   </div></article>`
 }
 
@@ -82,6 +95,8 @@ export function performanceMarkup(d) {
       row('Boost', p.boostSpeed + ' m/s'),
       row('Turn', Math.round((p.turn * 180) / Math.PI) + '°/s'),
       row('Armor', percent(p.armor)),
+      row('Mass', f(p.mass / 1000) + ' t'),
+      row('Accel.', f(p.acceleration) + ' m/s²'),
       row('Energy', p.energy),
       row('Pulse', p.damage + ' dmg'),
       row('Burst', projection.shots + ' shots'),
@@ -161,7 +176,7 @@ function libraryPage(ctx) {
     }
     <div class="yard-details"><small>Share a design</small>
     <p>Send a code to another pilot or paste theirs below. Imported designs use the same budget and must earn their own scores.</p>
-    <textarea id="ship-code" rows="3" aria-label="Blueprint share code" maxlength="704" spellcheck="false" placeholder="DB1.…">${validName(ctx.draft.name) ? encodeShip(ctx.draft) : ''}</textarea>
+    <textarea id="ship-code" rows="3" aria-label="Blueprint share code" maxlength="704" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off" placeholder="DB1.…">${validName(ctx.draft.name) ? encodeShip(ctx.draft) : ''}</textarea>
     <div class="code-actions">${button('copy', 'Copy my code')}${button('import', 'Import code')}</div></div>`
 }
 export class Shipyard {
@@ -170,9 +185,14 @@ export class Shipyard {
     this.ctx = ctx
     this.leave = leave
     this.get = (id) => lookup(ui, id)
+    this.layout = matchMedia(compactLayout)
+    this.layout.onchange = () => this.setCompact(this.layout.matches)
+    this.setCompact(this.layout.matches, true)
     this.preview = new ShipPreview(this.get('ship-view'))
     const sync = () => {
-      ui.querySelector('[data-id="spin"]').textContent = this.preview.rotating ? 'Pause spin' : 'Auto spin'
+      const spin = ui.querySelector('[data-id="spin"]')
+      spin.innerHTML = spinLabel(this.preview.rotating)
+      spin.setAttribute('aria-label', this.preview.rotating ? 'Pause spin' : 'Auto spin')
     }
     this.get('ship-view').addEventListener('spinchange', sync)
     if (this.preview.renderer) this.preview.setRotating(!reduced)
@@ -181,8 +201,20 @@ export class Shipyard {
       this.get('ship-view').hidden = true
     }
     if (this.preview.renderer) sync()
+    this.get('ship-name').onkeydown = (event) => {
+      if (event.key === 'Enter' && !event.isComposing) event.target.blur()
+    }
+    // Keep the field above the launch bar as the software keyboard opens.
+    this.viewport = window.visualViewport
+    this.revealInput = () => {
+      const field = document.activeElement
+      if (this.compact && ['ship-name', 'ship-code'].includes(field?.id))
+        field.scrollIntoView({ block: 'nearest' })
+    }
+    this.viewport?.addEventListener('resize', this.revealInput)
     this.get('ship-name').oninput = (event) => {
       ctx.draft.name = event.target.value
+      this.updateDraftLabel()
       ctx.confirm = null
       ctx.runs = ctx.referenceRuns = null
       if (ctx.page === 'Trials') this.showPage()
@@ -203,7 +235,41 @@ export class Shipyard {
     this.render()
   }
   dispose() {
+    this.layout.onchange = null
+    this.viewport?.removeEventListener('resize', this.revealInput)
     this.preview.dispose()
+  }
+  setCompact(compact, initial = false) {
+    this.compact = compact
+    this.get('yard').classList.toggle('compact', compact)
+    const { ctx } = this
+    const previous = ctx.page
+    // Deep-linked trials and the return from a test flight take priority.
+    if (
+      compact &&
+      ((initial && ctx.page === 'Outfit') || this.get('yard-ship').contains(document.activeElement))
+    )
+      ctx.page = 'Ship'
+    if (!compact && ctx.page === 'Ship') ctx.page = 'Outfit'
+    if (initial) return
+    // Avoid replacing the import field or slider during a resize.
+    if (ctx.page !== previous) this.showPage()
+    else this.syncPanels()
+  }
+  updateDraftLabel() {
+    this.get('yard-draft').textContent = this.ctx.draft.name.trim() || 'Unnamed ship'
+  }
+  syncPanels() {
+    const { page, trial } = this.ctx
+    this.get('yard-ship').hidden = !!this.compact && page !== 'Ship'
+    this.get('yard-page').hidden = page === 'Ship'
+    this.get('yard-trial').textContent = challenges[trial].name
+    for (const b of this.get('yard-tabs').children) {
+      if (b.dataset.id === 'tab-Ship') b.hidden = !this.compact
+      const chosen = b.dataset.id === 'tab-' + page
+      b.classList.toggle('on', chosen)
+      b.setAttribute('aria-pressed', chosen)
+    }
   }
   notice(text) {
     const status = this.get('yard-notice')
@@ -230,20 +296,18 @@ export class Shipyard {
       pos = el.scrollTop
     const active = el.contains(document.activeElement) ? document.activeElement?.dataset.id : null
     el.innerHTML =
-      page === 'Library'
-        ? libraryPage(this.ctx)
-        : page === 'Trials'
-          ? trialPage(this.ctx)
-          : page === 'Shields'
-            ? shieldEditor(draft)
-            : outfit(draft)
+      page === 'Ship'
+        ? ''
+        : page === 'Library'
+          ? libraryPage(this.ctx)
+          : page === 'Trials'
+            ? trialPage(this.ctx)
+            : page === 'Shields'
+              ? shieldEditor(draft)
+              : outfit(draft)
     if (active) el.querySelector('[data-id="' + active + '"]')?.focus({ preventScroll: true })
     el.scrollTop = reset ? 0 : pos
-    for (const b of this.get('yard-tabs').children) {
-      const chosen = b.dataset.id === 'tab-' + page
-      b.classList.toggle('on', chosen)
-      b.setAttribute('aria-pressed', chosen)
-    }
+    this.syncPanels()
     this.syncControls()
   }
   updateFaces() {
@@ -274,6 +338,7 @@ export class Shipyard {
     const buttonId = document.activeElement?.dataset.id
     const restoreFocus = buttonId?.startsWith('hull-') || buttonId?.startsWith('paint-')
     this.get('ship-name').value = d.name
+    this.updateDraftLabel()
     this.get('hull-picks').innerHTML = presets
       .map((p, i) =>
         option(
@@ -300,7 +365,12 @@ export class Shipyard {
     this.preview.setDesign(d)
     this.showPage()
     if (restoreFocus) this.ui.querySelector('[data-id="' + buttonId + '"]')?.focus({ preventScroll: true })
-    this.notice(this.ctx.message || 'Choose a hull preset, then customize your ship.')
+    this.notice(
+      this.ctx.message ||
+        (this.compact
+          ? 'Pick a hull. Open Outfit to fit modules.'
+          : 'Choose a hull preset, then customize your ship.')
+    )
     this.ctx.message = ''
   }
   edit(change, redraw = true) {
@@ -317,6 +387,14 @@ export class Shipyard {
     this.edit(() => {
       this.ctx.draft = normalizeDesign(d)
     })
+  }
+  fitModule(id, key, step) {
+    // A suggestion inserted above the list can move the next button
+    // underneath a finger. Keep the edited stepper anchored through redraws.
+    const stepper = () => this.ui.querySelector('[data-id="' + id + '"]')
+    const before = this.compact && stepper().getBoundingClientRect?.()
+    this.edit((d) => (d.modules[key] += step))
+    if (before) this.get('yard-page').scrollTop += stepper().getBoundingClientRect().top - before.top
   }
   compareWith(design) {
     const ctx = this.ctx
@@ -363,12 +441,14 @@ export class Shipyard {
           ctx.picking = false
           ctx.page = key
           this.showPage(true)
-          this.notice(
-            key === 'Trials'
-              ? 'Test flight launches the selected exercise.'
-              : (ctx.refit ? 'Refit ship' : 'Use ship') +
-                  ' applies your draft. Save blueprint keeps a separate copy.'
-          )
+          if (key === 'Trials') this.notice('Test flight launches the selected exercise.')
+          else if (key === 'Ship') this.notice('Change hull, paint or name. Save a blueprint to keep a copy.')
+          else if (this.compact) this.notice('Open Ship to review stats or save a blueprint.')
+          else
+            this.notice(
+              (ctx.refit ? 'Refit ship' : 'Use ship') +
+                ' applies your draft. Save blueprint keeps a separate copy.'
+            )
           break
         case 'undo':
           if (ctx.undo.length) {
@@ -404,7 +484,7 @@ export class Shipyard {
               ? d.modules[key] > 0
               : d.modules[key] < 4 && usedSpace(d) + modules[key].cost <= hulls[d.hull].budget
           )
-            this.edit((d) => (d.modules[key] += op === 'more' ? 1 : -1))
+            this.fitModule(id, key, op === 'more' ? 1 : -1)
           break
         case 'plan':
           this.edit((d) => (d.faces = allocations[key].slice()))
@@ -431,11 +511,16 @@ export class Shipyard {
           return this.compareWith(rankings()[key].design)
         case 'previous':
           return this.compareWith(legacyRankings()[key].design)
+        case 'previousFour':
+          return this.compareWith(previousRankings()[key].design)
         case 'loadref':
           this.load(opponent(ctx))
           break
         case 'archive':
           this.load(legacyRankings()[key].design)
+          break
+        case 'archiveFour':
+          this.load(previousRankings()[key].design)
           break
         case 'inspect':
           ctx.inspect = ctx.inspect === +key ? null : +key
@@ -510,7 +595,7 @@ export class Shipyard {
               share ? 'Challenge link copied. Only the design is shared.' : 'Blueprint code copied.'
             )
           } catch {
-            this.notice((share ? 'Link' : 'Code') + ' selected. Use Copy on your keyboard.')
+            this.notice((share ? 'Link' : 'Code') + ' selected. Choose Copy or press and hold the field.')
           }
           break
         }

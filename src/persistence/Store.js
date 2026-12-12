@@ -57,6 +57,8 @@ export function settings() {
     minimal: false,
     metrics: false,
     advanced: false,
+    freeSpin: false,
+    touchControls: 'auto',
     invert: false,
     sensitivity: 1,
     deadzone: 0.16,

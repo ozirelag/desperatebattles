@@ -2,6 +2,8 @@ import { Vector3, Quaternion, MathUtils } from 'three'
 import { weapons, travel } from '../configuration/balance.js'
 import { faceTags, shieldDisplay, clearShieldPanel } from './ShieldDisplay.js'
 import { CanopyDamage } from './CanopyDamage.js'
+import { canAssist } from '../simulation/Combat.js'
+import { brakeRate } from '../simulation/Dynamics.js'
 import { focus, FORWARD } from '../simulation/Flight.js'
 import { distance, ink, legend, line, ring, integrity, radar, telemetry } from './Instruments.js'
 
@@ -44,6 +46,8 @@ function pointer(ctx, x, y, angle, color) {
 
 function badge(ctx, str, x, y, size, col) {
   const w = str.length * size * 0.54 + 12
+  const edge = ctx.canvas?.width / (2 * (ctx.getTransform?.().a || 1)) - w / 2 - 4
+  if (edge > 0) x = MathUtils.clamp(x, -edge, edge)
   ctx.fillStyle = 'rgba(1,11,20,.76)'
   ctx.fillRect(x - w / 2, y - size * 0.68, w, size * 1.32)
   legend(ctx, str, x, y + 1, size, col, 'center')
@@ -92,6 +96,38 @@ function cue(ctx, w, h, focal, vec, text, col) {
   const by = y + (y > 0 ? -21 : 21)
   pointer(ctx, clearShieldPanel(x, y, w, h, 12), y, a, col)
   badge(ctx, text, clearShieldPanel(x, by, w, h, 92), by, 15, col)
+}
+
+// Project actual travel independently of the nose. Crossed wings mark
+// retrograde when the travel vector falls behind the current camera.
+function velocityMarker(ctx, p, w, h, focal, assisted, rear) {
+  const speed = p.vel.length()
+  if (speed < 1) return
+  local.copy(p.vel).applyQuaternion(inverse)
+  const aft = local.z > 0
+  const sign = aft ? -1 : 1
+  const scale = Math.min(
+    focal / Math.max(1e-6, Math.abs(local.z)),
+    (w * 0.245) / Math.max(1e-6, Math.abs(local.x)),
+    (h * 0.115) / Math.max(1e-6, Math.abs(local.y))
+  )
+  const x = sign * local.x * scale,
+    y = -sign * local.y * scale
+  if (assisted && Math.hypot(x, y) < 35 && !aft) return
+  const color = aft ? ink.amber : ink.teal
+  ctx.save()
+  ctx.translate(x, y)
+  ring(ctx, 0, 0, 7, color, 1.5)
+  if (aft) ctx.rotate(Math.PI / 4)
+  for (const side of [-1, 1]) {
+    line(ctx, 7 * side, 0, 14 * side, 0, color, 2)
+    if (aft || side < 0) line(ctx, 0, 7 * side, 0, 14 * side, color, 2)
+  }
+  ctx.restore()
+  if (!assisted && !rear) {
+    const stop = speed ** 2 / (2 * brakeRate(p, focus(p, 'engines')))
+    badge(ctx, 'STOP  ' + distance(stop), 0, h * 0.102, 15, ink.teal)
+  }
 }
 
 function contacts(ctx, sim, w, h, focal, rear) {
@@ -152,11 +188,7 @@ function contacts(ctx, sim, w, h, focal, rear) {
   const assist = sim.tier.assist * (0.22 + 0.0078 * p.systems.targeting) * focus(p, 'sensors')
   const threshold = Math.cos(assist * MathUtils.DEG2RAD)
   const leadRelative = lead && lead.clone().sub(p.pos)
-  locked =
-    !rear &&
-    d <= weapons.range &&
-    (forward.dot(dir) / d >= threshold ||
-      (leadRelative && forward.dot(leadRelative) / leadRelative.length() >= threshold))
+  locked = !rear && canAssist(forward, dir, leadRelative, threshold)
   if (!project(dir, focal) || Math.abs(local.x) > w * 0.43 || local.y > h * 0.18 || local.y < -0.31 * h) {
     cue(ctx, w, h, focal, dir, target.type.toUpperCase() + '  ' + distance(d), amber)
     return locked
@@ -184,7 +216,13 @@ function contacts(ctx, sim, w, h, focal, rear) {
   const by = Math.max(y - r - 18, -h * 0.308)
   const bx = MathUtils.clamp(clearShieldPanel(x, by, w, h, 90), -w * 0.5 + 90, w * 0.5 - 90)
   const label =
-    (rear ? 'AFT' : d > weapons.range ? 'FAR' : locked ? 'LOCK' : target.type.toUpperCase()) +
+    (rear
+      ? 'AFT'
+      : !leadRelative && d > weapons.range
+        ? 'FAR'
+        : locked
+          ? 'LOCK'
+          : target.type.toUpperCase()) +
     '   ' +
     distance(d)
   badge(ctx, label, bx, by, 15, locked ? ink.white : amber)
@@ -283,7 +321,18 @@ export class HUD {
   draw(
     sim,
     camera,
-    { minimal, rear, flashes = true, reduced = false, shieldKey = 'B', priorityKey = 'I', time = sim.time }
+    {
+      minimal,
+      rear,
+      touch = false,
+      advanced = false,
+      freeSpin = false,
+      flashes = true,
+      reduced = false,
+      shieldKey = 'B',
+      priorityKey = 'I',
+      time = sim.time,
+    }
   ) {
     const g = this.ctx
     const width = this.canvas.clientWidth || window.innerWidth
@@ -315,8 +364,25 @@ export class HUD {
       }
       reticle(g, p, false)
     } else if (!sim.docked) {
+      velocityMarker(g, p, w, h, focal, !advanced, rear)
       const locked = contacts(g, sim, w, h, focal, rear)
       if (!rear) reticle(g, p, locked)
+    }
+    // The touch console already carries live vitals, shield banks and ammunition.
+    if (!touch && (advanced || freeSpin) && !sim.jump)
+      badge(
+        g,
+        [advanced ? 'NEWTONIAN' : '', freeSpin ? 'FREE SPIN' : ''].filter(Boolean).join('  /  '),
+        0,
+        -h * 0.215,
+        16,
+        ink.teal
+      )
+    if (touch) {
+      if (rear) badge(g, 'AFT CAMERA', 0, h * 0.09, 18, cyan)
+      damage(g, p, time, w, h, flashes, this.damage.breach)
+      g.restore()
+      return
     }
     const gap = Math.min(w * 0.33, h * 0.43)
     const heat = p.heat > 78 ? ink.red : amber

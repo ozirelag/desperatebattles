@@ -6,22 +6,30 @@ import { focus } from '../simulation/Flight.js'
 import { engineering, updateEngineering } from './Engineering.js'
 import { faceNames } from '../configuration/Design.js'
 
-const info = (title, value) => `<div class="row">${title}<strong>${value}</strong></div>`
+const info = (title, value, extra = '') =>
+  `<div class="row${extra ? ' ' + extra : ''}">${title}<strong>${value}</strong></div>`
 export function consoles(view, s, caps) {
   if (view === 'scanner')
     return panel(
       'Long-range scanner',
-      `<canvas id="scan"></canvas><div class="row">[${caps.cycle}] Cycle &nbsp; [${caps.nearest}] Nearest &nbsp; [${caps.scanner}] Close <strong id="draw"></strong></div>`,
+      `<canvas id="scan" aria-label="Local contacts, bearings and fleet traffic"></canvas>
+       <div class="row scan-tools">
+         <span class="scan-keys">[${esc(caps.cycle)}] Cycle &nbsp; [${esc(caps.nearest)}] Nearest &nbsp; [${esc(caps.scanner)}] Close</span>
+         <div class="scan-targets">${button('cycle', 'Cycle')}${button('nearest', 'Nearest')}</div>
+         <strong id="draw"></strong>
+       </div>`,
       'scanner'
     )
   if (view === 'engineering') return engineering(s, caps)
-  if (view === 'tactical') return panel('Tactical log', '<div id="log"></div>')
+  if (view === 'tactical') return panel('Tactical log', '<div id="log"></div>', 'tactical')
   return panel(
     'Galactic map',
-    `<div class="mapgrid"><div class="chart">
+    `<div class="mapgrid"><div class="chart-frame"><div class="chart">
     ${s.galaxy.sectors.map((t) => button('cell-' + t.id, '<small>' + t.code + '</small><span></span>', 'sector', 'aria-label="' + t.code + '"')).join('')}
-    <svg viewBox="0 0 100 100" class="route"></svg></div>
-    <div class="details"><div class="row">Current &nbsp; ${s.current.code}<strong id="reserve"></strong></div>
+    <svg viewBox="0 0 100 100" class="route" aria-hidden="true"></svg></div></div>
+    <div class="details">
+      <div class="row map-current">Current &nbsp; ${s.current.code}<strong id="reserve"></strong></div>
+      <label class="map-zoom"><input type="checkbox">Large grid</label>
       <div id="course"></div>
       ${button('jump', 'Engage jump', 'primary')}
       <div class="legend"><b>▲</b> You &nbsp; <b>⬡</b> Relay &nbsp; <em>◆</em> Veyr &nbsp; + Supplies</div>
@@ -53,21 +61,31 @@ function map(s, ui) {
       local = forces.get(i)
     const cargo = !tile.looted && ['Cache', 'Salvage'].includes(tile.type)
     const link = coverage(s, i)
-    cell.className =
+    const classes =
       'sector' +
       (link.linked ? ' linked' : '') +
       (link.losses ? ' impaired' : '') +
       (s.sector === i ? ' here' : '') +
       (i === s.destination ? ' plotted' : '') +
       (station?.threat ? ' danger' : '')
-    cell.title =
+    if (!cell.title || cell.className !== classes) {
+      cell.className = classes
+      cell.setAttribute('aria-pressed', String(i === s.destination))
+    }
+    const description =
       tile.code +
       ' · ' +
       tile.type +
       (link.linked ? ' · Relay coverage' : '') +
       (link.losses ? ' · Disrupted' : '') +
       (station ? ' / ' + station.name : '') +
-      (local ? ' · Veyr' : '')
+      (local ? ' · Veyr' : '') +
+      (station?.threat ? ' · Under threat' : '') +
+      (s.sector === i ? ' · Current sector' : '')
+    if (cell.title !== description) {
+      cell.title = description
+      cell.setAttribute('aria-label', description)
+    }
     const symbols =
       (i === s.sector ? '<b>▲</b>' : '') +
       (station?.hp ? '<b>⬡</b>' : station ? '×' : cargo ? '+' : '') +
@@ -94,7 +112,7 @@ function map(s, ui) {
     `<h3>${dest.code} &nbsp; / &nbsp; ${dest.station?.name || dest.type}</h3>` +
     info('Range', distance(s.sector, dest.id).toFixed(1) + ' sectors') +
     info('Network', delta ? (delta > 0 ? '+' : '') + delta + '%' : '—') +
-    info('Jump cost', cost + ' EN') +
+    info('Jump cost', cost + ' EN', 'jump-cost') +
     encounters
       .map(
         (f) =>
@@ -139,7 +157,10 @@ function map(s, ui) {
 export function updateConsole(view, s, ui, history = []) {
   const p = s.player
   if (view === 'map') map(s, ui)
-  if (view === 'scanner')
+  if (view === 'scanner') {
+    ui.querySelectorAll('.scan-targets button').forEach((b) => {
+      b.disabled = !s.enemies.length
+    })
     ui.querySelector('#draw').textContent =
       Math.floor(p.energy) +
       '/' +
@@ -147,6 +168,7 @@ export function updateConsole(view, s, ui, history = []) {
       ' EN  −' +
       (s.docked ? 0 : flight.scannerCost / focus(p, 'sensors')).toFixed(1) +
       '/s'
+  }
   if (view === 'engineering') updateEngineering(s, ui)
   if (view === 'tactical')
     ui.querySelector('#log').innerHTML =
