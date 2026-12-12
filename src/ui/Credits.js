@@ -1,3 +1,4 @@
+import { creditShotSeconds as duration } from '../configuration/credits.js'
 import { button, esc, gameTitle } from './Menu.js'
 
 export const directorCredit = 'Directed by : Steve Drucker (steve@druckerdataworks.com)'
@@ -33,7 +34,7 @@ const chapters = [
     detail: 'To every pilot who answered the call, thank you.',
   },
 ]
-const duration = 11
+
 function card(i) {
   const { role, name, detail } = chapters[i]
   return `<section class="reel-card" ${i === 0 ? 'aria-label="' + esc(directorCredit) + '"' : ''}><div class="reel-role">${role}</div> <h2>${name}</h2> <div class="reel-detail">${detail}</div></section>`
@@ -80,7 +81,11 @@ export class Credits {
     return chapters[this.chapter].cue
   }
   advance(dt) {
-    if (!this.paused) this.time = Math.min(duration * chapters.length, this.time + dt)
+    if (this.paused) return
+    const next = Math.min(duration * chapters.length, this.time + dt)
+    // Fractional frame times can otherwise delay a cut by a whole refresh.
+    const cut = Math.round(next / duration) * duration
+    this.time = Math.abs(next - cut) < 1e-9 ? cut : next
     if (this.end) this.paused = true
   }
   action(id) {

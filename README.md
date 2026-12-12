@@ -18,7 +18,7 @@ Choose a hull, name it and fit ten types of equipment. Start with a Kestrel and 
 
 Choose **Test flight** to fly a draft without risking your campaign. **Trials** compares designs against three fixed formations with the same automated pilot. Save up to 24 blueprints locally or share one via a DB1 code. **Use ship** selects the draft for new campaigns and skirmishes. Existing campaigns keep their own ship. Dock at a safe relay and press **Y** to refit.
 
-The four-shot credit sequence lasts 44 seconds. Use **Space** to pause or replay, **← / →** to change shots and **Esc** to return. A direct link starts silently until a user gesture. Choose **Enable sound** to hear the score. Reduced motion starts paused with still compositions.
+The credits run for 22 seconds, with 5.5 seconds per shot. Use **Space** to pause or replay, **← / →** to change shots and **Esc** to return. A direct link starts silently until a user gesture. Choose **Enable sound** to hear the score. Reduced motion starts paused with still compositions.
 
 ## Run locally
 

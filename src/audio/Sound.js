@@ -1,15 +1,17 @@
 import { Vector3 } from 'three'
+import { creditShotSeconds } from '../configuration/credits.js'
 import { weapons } from '../configuration/balance.js'
 
 // The score is written in semitones from D2. Each phrase chooses a root
 // from the progression and voices it according to the current flight state.
 // All timing follows AudioContext's clock, independent of render frame rate.
+const creditBeat = creditShotSeconds / 16
 const cues = {
-  // Two phrases per eleven-second shot, with a double-time finale.
-  dawn: { beat: 11 / 16, roots: [0, 5], chord: [0, 7, 14, 15, 26] },
-  orbital: { beat: 11 / 16, roots: [-2, 3], chord: [0, 7, 16, 23, 26] },
-  approach: { beat: 11 / 32, roots: [0, 1, 0, -2], chord: [0, 7, 13, 15, 24], pulse: 1 },
-  homeward: { beat: 11 / 32, roots: [0, 5, 7, 0], chord: [0, 7, 14, 16, 26], pulse: 1 },
+  // Two eight-beat phrases per shot, with a double-time finale.
+  dawn: { beat: creditBeat, roots: [0, 5], chord: [0, 7, 14, 15, 26] },
+  orbital: { beat: creditBeat, roots: [-2, 3], chord: [0, 7, 16, 23, 26] },
+  approach: { beat: creditBeat / 2, roots: [0, 1, 0, -2], chord: [0, 7, 13, 15, 24], pulse: 1 },
+  homeward: { beat: creditBeat / 2, roots: [0, 5, 7, 0], chord: [0, 7, 14, 16, 26], pulse: 1 },
 
   title: { beat: 0.51, roots: [0, 5, -2, 3], chord: [0, 7, 14, 15] },
   cruise: { beat: 0.59, roots: [0, -2, -5, -4], chord: [0, 7, 14, 19] },

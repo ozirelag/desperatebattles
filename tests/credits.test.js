@@ -17,7 +17,7 @@ test('the opening frame gives the exact director credit, with contact and licens
     assert.ok(html.includes('data-id="' + id + '"'))
 })
 
-test('cinematic playhead stays in sync through user skips, pauses, replay and reduced motion', () => {
+test('four 5.5-second shots stay in sync through skips, pauses, replay and reduced motion', () => {
   const credits = new Credits()
   const music = new Sound({})
   const notes = []
@@ -27,32 +27,57 @@ test('cinematic playhead stays in sync through user skips, pauses, replay and re
     credits,
     screen: 'credits',
   })
-  for (const cue of ['dawn', 'orbital', 'approach', 'homeward']) {
+  for (const [index, cue] of ['dawn', 'orbital', 'approach', 'homeward'].entries()) {
+    assert.equal(credits.chapter, index)
+    assert.equal(credits.progress, 0)
+    assert.equal(credits.end, false)
     assert.equal(credits.cue, cue)
     music.music(cue, credits.time)
+    const beats = index < 2 ? 16 : 32
+    const beat = music.nextBeat - (credits.time + 0.015)
+    assert.ok(Math.abs(beat * beats - 5.5) < 1e-9)
     assert.ok(notes.length >= 5 && notes.flat().every((n) => Number.isFinite(n) && n > 0))
     notes.length = 0
-    credits.advance(5)
+    credits.advance(2.75)
     game.key('Space', {})
     credits.advance(9)
-    assert.equal(credits.time % 11, 5)
+    assert.equal(credits.time, index * 5.5 + 2.75)
+    assert.equal(credits.progress, 0.5)
     game.activate('toggle-credit')
-    credits.advance(6)
+    credits.advance(2.75)
   }
-  assert.equal(credits.time, 44)
+  assert.equal(credits.time, 22)
   assert.equal(credits.end, true)
+  assert.equal(credits.paused, true)
   assert.equal(credits.progress, 1)
   game.key('Space', {})
   assert.equal(credits.time, 0)
   game.key('ArrowLeft', {})
   assert.equal(credits.chapter, 3)
+  assert.equal(credits.time, 16.5)
   game.key('ArrowRight', {})
   assert.equal(credits.chapter, 0)
+  credits.advance(44)
+  assert.equal(credits.time, 22)
+  assert.equal(credits.end, true)
   const still = new Credits(true)
   still.advance(20)
   assert.equal(still.time, 0)
   still.action('next-credit')
   assert.equal(still.chapter, 1)
+})
+
+test('each shot cuts on the intended frame and playback stops after 22 seconds', () => {
+  for (const fps of [30, 60, 120, 144]) {
+    const credits = new Credits()
+    for (let frame = 0; frame < fps * 22; frame++) {
+      assert.equal(credits.chapter, Math.floor(frame / (fps * 5.5)))
+      assert.equal(credits.end, false)
+      credits.advance(1 / fps)
+    }
+    assert.equal(credits.time, 22)
+    assert.equal(credits.paused, true)
+  }
 })
 
 // Inspect the actual matrices and scene graph passed to Three. A mock render

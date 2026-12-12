@@ -63,7 +63,7 @@ export function home(resume, muted, design = stock, stored = true) {
         .join('')}</nav>
     </div>
     <div class="shipLabel"><span>${hull.call}</span> &nbsp;/&nbsp; ${esc(design.name)} <div>${hull.label}</div>${stored ? '' : '<small class="amber">Storage unavailable · session only</small>'}</div>
-    <footer><div><kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp;&nbsp; <kbd>Enter</kbd> Select</div><div class="status"><i></i>System online <b></b> v1.1.0</div></footer>
+    <footer><div><kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp;&nbsp; <kbd>Enter</kbd> Select</div><div class="status"><i></i>System online <b></b> v1.1.1</div></footer>
   </div>`
 }
 export function briefing(mode, diff, seed, hasSave, keys, design = stock, stored = true) {

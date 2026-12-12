@@ -165,6 +165,8 @@ export class CreditScene {
   draw(chapter, progress, reduced) {
     const { camera, sky, gl } = this
     const t = reduced ? 0.46 : T.MathUtils.clamp(progress, 0, 1)
+    // Sample the full authored animation in each shot. The sky shader uses
+    // this source timeline for sunrise and the final jump, independent of playback speed.
     this.time = (chapter + t) * 11
     gl.getSize(this.size)
     camera.aspect = this.size.x / Math.max(this.size.y, 1)
