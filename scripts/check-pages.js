@@ -1,0 +1,43 @@
+// Validate the generated package without a network connection. Resolve each
+// reference from its final file, as it would be served under a Pages subpath.
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+const root = new URL('https://sdruckerfig.github.io/desperatebattles/')
+const contents = new Map()
+function collect(dir) {
+  for (const entry of readdirSync(join('dist', dir), { withFileTypes: true })) {
+    const file = dir + entry.name
+    if (entry.isDirectory()) collect(file + '/')
+    else if (file.endsWith('.html') || file.endsWith('.css'))
+      contents.set(file, readFileSync(join('dist', file), 'utf8'))
+  }
+}
+collect('')
+
+let checks = 0
+function check(from, reference) {
+  const resolved = new URL(reference, new URL(from, root))
+  if (resolved.origin !== root.origin) return
+  assert.ok(resolved.pathname.startsWith(root.pathname), reference + ' leaves the Pages project')
+  let file = resolved.pathname.slice(root.pathname.length)
+  if (!file || file.endsWith('/')) file += 'index.html'
+  assert.ok(statSync(join('dist', file)).isFile(), from + ' references missing file ' + reference)
+  if (resolved.hash)
+    assert.ok(
+      contents.get(file).includes('id="' + resolved.hash.slice(1) + '"'),
+      from + ' links to missing ' + resolved.hash
+    )
+  checks++
+}
+for (const [file, text] of contents) {
+  const pattern = file.endsWith('html') ? /(?:href|src)="([^"]+)"/g : /url\(["']?([^"')]+)["']?\)/g
+  for (const match of text.matchAll(pattern)) check(file, match[1])
+}
+for (const file of ['play/?trailer=1', 'play/', 'manual/', 'media/cover.jpg', 'licenses.txt'])
+  check('index.html', file)
+for (const frame of ['meridian', 'intercept', 'jump', 'galaxy', 'impact'])
+  check('index.html', 'media/' + frame + '.jpg')
+assert.ok(contents.get('manual/index.html')?.includes('id="controls"'), 'Missing compiled flight manual')
+console.log('Verified ' + checks + ' local references and the compiled flight manual.')
