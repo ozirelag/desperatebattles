@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Desperate Battles: The Final Outpost — Play free in your browser</title>
+    <meta name="theme-color" content="#040911" />
+    <meta
+      name="description"
+      content="One ship. Five outposts. An entire civilization counting on you. Defend the last human relays in a free first-person space combat and strategy game for desktop browsers."
+    />
+    <meta property="og:title" content="Desperate Battles: The Final Outpost" />
+    <meta
+      property="og:description"
+      content="One ship. Five outposts. An entire civilization counting on you. Launch the Kestrel and defend the last human relays."
+    />
+    <meta property="og:image" content="https://sdruckerfig.github.io/desperatebattles/media/cover.jpg" />
+    <meta property="og:image:alt" content="The Kestrel streaks past a burning wreck above a blue planet." />
+    <meta property="og:url" content="https://sdruckerfig.github.io/desperatebattles/" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" as="image" href="/media/kestrel.webp" />
+    <link rel="stylesheet" href="/src/site/base.css" />
+    <link rel="stylesheet" href="/src/site/site.css" />
+    <script type="module" src="/src/site/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#gameplay">Skip to gameplay</a>
+    <header class="topbar">
+      <a class="brand" href="#overview"
+        ><img src="/mark.svg" alt="" width="64" height="42" />Desperate Battles</a
+      >
+      <nav id="menu" aria-label="Main">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#gameplay">Gameplay</a>
+        <a href="#hangar">Ship hangar</a>
+        <a href="./manual/">Flight manual</a>
+      </nav>
+      <a class="nav-play" href="./play/"
+        >Play now <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5 M6 5h13v13" /></svg
+      ></a>
+      <button id="menu-toggle" aria-controls="menu" aria-label="Open menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20M2 12h20M2 18h20" /></svg>
+      </button>
+    </header>
+    <main>
+      <section id="overview" aria-label="Overview" class="hero">
+        <img class="hero-art" src="/media/kestrel.webp" alt="" fetchpriority="high" />
+        <canvas id="embers" aria-hidden="true"></canvas>
+        <div class="intro">
+          <h1 aria-label="Desperate Battles: The Final Outpost">
+            <span class="ink">Desperate <span>Battles</span></span>
+            <span class="chapter">The Final Outpost</span>
+          </h1>
+          <p>One ship. Five outposts.<br />An entire civilization counting on you.</p>
+          <div class="actions">
+            <a href="./play/" class="launch"
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 3 9 9-9 9m9-18 9 9-9 9" /></svg>Play
+              free</a
+            >
+            <button class="trailer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l14-9Z" /></svg>Watch trailer
+            </button>
+          </div>
+          <span class="platform"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v13H2zM8 21h8m-4 0v-4" /></svg>
+            Desktop browser <i></i> No download</span
+          >
+        </div>
+        <div class="hero-bottom">
+          <a href="#gameplay"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 9 8 9-8m-18 7 9 8 9-8" /></svg>Scroll
+            to explore</a
+          >
+          <button id="sound" aria-pressed="false" aria-label="Play soundtrack">
+            <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span id="sound-text">Audio off</span>
+          </button>
+        </div>
+      </section>
+      <section id="gameplay" class="mission">
+        <div class="brief">
+          <div class="eyebrow">Gameplay</div>
+          <h2>Every jump<br />costs time<span>.</span></h2>
+          <p>
+            The Veyr have crossed the rim. While you fight in one sector, a distress call goes out in another.
+            Lose a relay and the next rescue takes more of your dwindling energy.
+          </p>
+          <a href="./manual/" class="manual-link">Read the flight manual <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="gallery">
+          <button class="enlarge" aria-label="Enlarge gameplay screenshot">
+            <img
+              id="still"
+              src="/media/intercept.jpg"
+              width="1280"
+              height="720"
+              alt="Firing a beam at a Veyr Scout in the Kestrel cockpit"
+              loading="lazy"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6" /></svg>
+          </button>
+          <div class="caption">
+            <div aria-live="polite">
+              <span id="count">01 / 05</span><strong id="scene">First-person combat</strong>
+            </div>
+            <button id="previous" aria-label="Previous screenshot">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3 M11 4l-8 8 8 8" /></svg>
+            </button>
+            <button id="next" aria-label="Next screenshot">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18 M13 4l8 8-8 8" /></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="hangar" aria-label="Ship hangar"></section>
+      <section class="finale">
+        <div class="eyebrow">Operation Last Light</div>
+        <h2>Hold the line<span>.</span></h2>
+        <p>
+          Start with flight training, jump into a skirmish, or take command of a full campaign across 100
+          sectors.
+        </p>
+        <a class="launch" href="./play/"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 3 9 9-9 9m9-18 9 9-9 9" /></svg>Play
+          free</a
+        >
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="#overview"
+        ><img src="/mark.svg" alt="" width="56" height="38" /> Desperate Battles</a
+      >
+      <a href="./manual/">Flight manual</a>
+      <a href="https://github.com/sdruckerfig/desperatebattles">GitHub</a>
+      <a href="./licenses.txt">Licenses</a>
+    </footer>
+    <dialog id="viewer" aria-label="Media viewer">
+      <div class="viewer-bar">
+        <span></span
+        ><button aria-label="Close viewer" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16 M20 4 4 20" /></svg>
+        </button>
+      </div>
+      <div id="media"></div>
+    </dialog>
+  </body>
+</html>

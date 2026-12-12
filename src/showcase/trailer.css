@@ -1,0 +1,105 @@
+.reel {
+  isolation: isolate;
+  cursor: pointer;
+}
+.reel-card:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--pad);
+  background: linear-gradient(90deg, #02050bf2, #02050b99 33%, transparent 60%);
+}
+#reel-opening {
+  font: 900 min(4vw, 8vh)/1.23 var(--display);
+  text-transform: uppercase;
+}
+#reel-opening div {
+  transform: skew(-11deg);
+}
+#reel-opening em {
+  font-style: normal;
+  color: var(--orange);
+}
+#reel-ending h1 {
+  font-size: min(5.15vw, 10vh);
+}
+#reel-ending .wordmark {
+  background: none;
+  color: white;
+}
+#reel-cut {
+  position: absolute;
+  inset: 0;
+  background: #020610;
+}
+.reel-signal:not(:empty) {
+  position: absolute;
+  top: 6vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  font-size: min(2.55vw, 4.5vh);
+  padding: 0.45em 1.2em;
+  text-align: center;
+  background: linear-gradient(90deg, transparent, #030914de 14% 86%, transparent);
+  text-shadow: 0 2px 6px #02050b;
+}
+.reel-signal small {
+  display: block;
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font: 500 0.57em/1.6 var(--mono);
+}
+.reel-controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  padding: 3vh 1.3vw 1vh;
+  background: linear-gradient(transparent, #050810ec 60%);
+  cursor: default;
+}
+.reel-controls button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 16px;
+  border: 0;
+  background: transparent;
+}
+.reel-controls button:is(:hover, :focus-visible) {
+  color: var(--orange);
+}
+.reel-controls :focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+#reel-track {
+  flex: 1;
+  margin: 0 1vw;
+  padding: 0;
+  background: none;
+  accent-color: var(--orange);
+  cursor: pointer;
+  height: 44px;
+}
+#reel-time {
+  font: 500 clamp(10px, 1.2vw, 15px) var(--mono);
+}
+@media (max-width: 670px), (max-height: 360px) {
+  body:has(.reel) #hud {
+    display: none;
+  }
+  .reel-controls {
+    padding: 0;
+    background: linear-gradient(transparent, #050810ec);
+  }
+  .reel-signal:not(:empty) {
+    font-size: min(3.4vw, 6vh);
+  }
+  #reel-time {
+    display: none;
+  }
+}

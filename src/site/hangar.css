@@ -1,0 +1,206 @@
+#hangar {
+  --ice: #a0cfdf;
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr);
+  align-items: center;
+  gap: 4vw;
+  padding: clamp(64px, 7vw, 148px) var(--gutter);
+  background: radial-gradient(ellipse 44% 76% at 69% 46%, #102637, transparent), #070d16;
+  color: #f5fbff;
+  border-block: 1px solid #7093ad32;
+}
+#hangar [hidden] {
+  display: none;
+}
+#hangar h2,
+#hangar .bay-role,
+#hangar .bay-tools,
+#hangar .bay-picker {
+  font: 500 clamp(11px, 0.9vw, 16px)/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+#hangar h2 {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 0 0 2.5em;
+  color: var(--orange);
+}
+#hangar h2::before {
+  content: '';
+  width: 2.8em;
+  border-top: 2px solid currentColor;
+}
+#hangar h3 {
+  margin: 0 0 0.16em;
+  font: 400 clamp(44px, 5.5vw, 128px)/1.1 var(--display);
+  letter-spacing: 0.012em;
+  text-transform: uppercase;
+  transform: skew(-8deg);
+  transform-origin: left bottom;
+}
+#hangar .bay-role {
+  color: var(--cyan);
+  white-space: pre-wrap;
+}
+#hangar p {
+  margin: 1.2em 0 1.5em;
+  max-width: 38ch;
+  min-height: 4.5em;
+  font: 600 clamp(18px, 1.42vw, 26px)/1.5 var(--body);
+  color: #c0d1df;
+}
+#hangar .bay-picker,
+#hangar .bay-tools,
+#hangar #bay-help {
+  display: flex;
+  align-items: center;
+  gap: 1.3em;
+  color: var(--ice);
+}
+#hangar .bay-picker strong {
+  color: var(--orange);
+  font-weight: inherit;
+}
+#hangar button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: #09152199;
+  color: #edf8ff;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #8db3cf6e;
+  border-radius: 0;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+#hangar button:hover,
+#hangar button:focus-visible {
+  background: var(--orange);
+  color: #06121a;
+}
+#hangar :focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 4px;
+}
+#hangar svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+}
+#hangar .bay-stage {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1.5;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(#99ecff70 0.8px, transparent 1.2px) 50% 50% / 88px 88px,
+    linear-gradient(#8fd5ea12 1px, transparent 1px) 50% 50% / 44px 44px,
+    linear-gradient(90deg, #8fd5ea12 1px, transparent 1px) 50% 50% / 44px 44px;
+}
+#hangar .bay-stage::before,
+#hangar .bay-stage::after {
+  position: absolute;
+  z-index: -1;
+  content: '';
+  height: 97%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #8de3f538;
+  box-shadow: 0 0 0 0.7vw #77e3ff06;
+}
+#hangar .bay-stage::after {
+  border: 0;
+  background: repeating-conic-gradient(#88e8ff6b 0deg 0.35deg, transparent 0.35deg 4deg);
+  mask-image: radial-gradient(circle closest-side, transparent 95%, black 96%);
+  height: 96%;
+  box-shadow: none;
+}
+#hangar canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+#hangar canvas:active {
+  cursor: grabbing;
+}
+#hangar .bay-tools {
+  margin-top: 1.6em;
+  gap: 0.65em;
+  font-size: clamp(10px, 0.83vw, 14px);
+}
+#hangar #bay-help {
+  margin-right: auto;
+  gap: 1em;
+}
+#hangar #bay-help span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#hangar .bay-tools button {
+  height: 44px;
+  width: 44px;
+}
+#hangar .bay-tools button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+#hangar .bay-fallback {
+  margin: 0;
+  padding: 1em;
+  min-height: auto;
+  text-align: center;
+  background: #070d16ba;
+}
+@media (max-width: 800px) {
+  #hangar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 26px;
+    padding-block: 50px;
+    background-position: 0 20vh;
+    background-repeat: no-repeat;
+  }
+  #hangar h2 {
+    margin-bottom: 1.5em;
+  }
+  #hangar h3 {
+    font-size: clamp(38px, 11vw, 68px);
+  }
+  #hangar p {
+    max-width: 50ch;
+    min-height: 0;
+    margin-block: 0.8em 1em;
+  }
+  #hangar .bay-model {
+    max-width: 560px;
+    width: 100%;
+    margin: auto;
+  }
+  #hangar .bay-stage {
+    aspect-ratio: 1.35;
+  }
+  #hangar .bay-tools {
+    margin-top: 1em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hangar button {
+    transition: none;
+  }
+}

@@ -1,0 +1,489 @@
+import { Simulation } from '../simulation/Simulation.js'
+import { Input, bindings, keyCap, thrustPreset } from './Input.js'
+import { Sound } from '../audio/Sound.js'
+import { Renderer } from '../rendering/Renderer.js'
+import { home, panel, button, briefing, difficultyHint, results, duration, icon } from '../ui/Menu.js'
+import { settingsPanel } from '../ui/Settings.js'
+import { guide, Instructor } from '../ui/Guide.js'
+import { consoles, updateConsole } from '../ui/Console.js'
+import { drawScanner } from '../ui/Scanner.js'
+import { read, store, settings, score } from '../persistence/Store.js'
+
+const $ = (id) => document.getElementById(id)
+const step = 1 / 60
+const seed = () => Math.random().toString(36).substring(2, 10).toUpperCase()
+const move = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
+const views = ['scanner', 'tactical', 'map', 'rear', 'engineering']
+const actions = ['nearest', 'cycle', 'shield', 'repair', 'dock', 'jump']
+
+export class Game {
+  constructor() {
+    this.ui = $('interface')
+    this.settings = settings()
+    this.renderer = new Renderer()
+    this.audio = new Sound(this.settings)
+    this.input = new Input(this)
+    this.diff = 1
+    this.clock = 0
+    this.acc = 0
+    this.last = 0
+    this.frames = 0
+    this.stamp = 0
+    this.ui.addEventListener('focusin', (e) => {
+      if (e.target.matches('nav button:enabled:not(.selected)')) this.select(e.target)
+    })
+    this.ui.addEventListener('pointerover', (e) => {
+      const b = e.target.closest('nav button:enabled')
+      if (b && !b.classList.contains('selected')) this.select(b)
+    })
+    this.ui.addEventListener('click', (e) => {
+      const b = e.target.closest('button')
+      if (!b || b.disabled) return
+      this.audio.unlock()
+      this.audio.event({ type: 'click' }, this.sim)
+      this.activate(b.dataset.id, b)
+    })
+    this.ui.addEventListener('input', (e) => {
+      const k = e.target.dataset.setting,
+        el = e.target
+      if (!k) return
+      this.settings[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value
+      if (el.type === 'range') el.nextElementSibling.textContent = Math.round(el.value * 100) + '%'
+      this.persist()
+    })
+    this.menu()
+    requestAnimationFrame(this.tick)
+  }
+  get live() {
+    return this.screen === 'play'
+  }
+  get inFlight() {
+    return this.live && ['flight', 'rear'].includes(this.view)
+  }
+  get caps() {
+    return Object.fromEntries(Object.entries(this.settings.keys).map(([k, v]) => [k, keyCap(v)]))
+  }
+  persist() {
+    store('options', this.settings)
+  }
+  show(screen, html = '') {
+    this.input.release()
+    this.ui.innerHTML = html
+    this.screen = screen
+    this.binding = null
+    this.view = 'flight'
+    for (const el of ['tips', 'lesson', 'comms', 'travel']) $(el).textContent = ''
+  }
+  menu() {
+    this.save()
+    this.sim = null
+    this.show('home', home(!!read('save'), this.settings.muted))
+  }
+  save() {
+    if (this.sim?.mode !== 'campaign' || this.sim.result) return
+    this.saved = this.sim.time
+    this.saveFailed = !store('save', this.sim.save())
+  }
+  pause() {
+    if (!this.live) return
+    this.save()
+    this.pauseMenu()
+  }
+  pauseMenu() {
+    this.show(
+      'pause',
+      panel(
+        'Flight paused',
+        `
+      <h3>${this.sim.mode} &nbsp; / &nbsp; ${this.sim.current.code} &nbsp; / &nbsp; ${duration(this.sim.time)}</h3>
+      ${button('resume', 'Resume flight', 'primary')}${button('manual', 'Flight manual')}${button('settings', 'Settings')}
+      ${button('retry', 'Restart sortie')}${button('home', 'Main menu')}
+      ${this.sim.mode === 'campaign' ? '<p>' + (this.saveFailed ? 'Storage unavailable. Leaving this flight will lose progress.' : 'Campaign saved locally.') + '</p>' : ''}`
+      )
+    )
+  }
+  start(s) {
+    this.sim = s
+    this.history = []
+    this.acc = 0
+    this.noticeEnd = 0
+    this.instructor = s.mode === 'training' ? new Instructor(s) : null
+    this.show('play')
+    this.nextRefresh = 0
+    this.notify(
+      s.mode === 'campaign'
+        ? 'Defend the relays · ' + s.galaxy.fleets.length + ' fleets remain'
+        : s.mode === 'training'
+          ? 'Flight school · Meridian'
+          : 'Clear the sector'
+    )
+    this.save()
+  }
+  finish(lastBlast = false) {
+    const s = this.sim
+    if (s.mode !== 'training') score(s)
+    if (s.mode === 'campaign') store('save', null)
+    // Freeze the authoritative clock immediately, but allow the last hull
+    // to break apart in view. The debrief never counts this as flight time.
+    if (lastBlast && this.inFlight) {
+      this.show('afterglow')
+      this.blastTime = 0
+    } else this.show('result', results(s))
+  }
+  notify(text, alert = false) {
+    this.history.push(duration(this.sim.time) + '  ' + text)
+    if (this.history.length > 40) this.history.shift()
+    this.notice = text
+    this.alert = alert
+    this.noticeEnd = this.sim.time + (alert ? 5 : 3.2)
+  }
+  select(b) {
+    this.ui.querySelector('nav .selected')?.classList.remove('selected')
+    b.classList.add('selected')
+    if (this.ui.querySelector('nav :focus')) b.focus()
+    this.audio.event({ type: 'hover' }, this.sim)
+  }
+  back() {
+    if (this.screen === 'afterglow') return this.show('result', results(this.sim))
+    if (this.live) {
+      if (this.view !== 'flight') this.switchView('flight')
+      else this.pause()
+    } else if (this.screen === 'pause') this.show('play')
+    else if (this.screen === 'result') this.menu()
+    else if (this.screen === 'retry') this.pauseMenu()
+    else if (this.sim) this.pauseMenu()
+    else this.menu()
+  }
+  activate(id, b) {
+    if (id === 'fullscreen') {
+      const req = document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen?.()
+      req?.catch(() => {
+        if (b) b.title = 'Fullscreen unavailable in this browser'
+      })
+    } else if (id === 'audio') {
+      this.settings.muted = !this.settings.muted
+      this.persist()
+      b.innerHTML = icon(this.settings.muted ? 'mute' : 'sound')
+    } else if (id === 'back') this.back()
+    else if (id === 'home') this.menu()
+    else if (id === 'resume') this.show('play')
+    else if (id === 'training') this.start(new Simulation({ mode: id, seed: 'KESTREL' }))
+    else if (id === 'campaign' || id === 'skirmish') {
+      this.mode = id
+      this.show('brief', briefing(id, this.diff, seed(), !!read('save'), this.caps))
+    } else if (id === 'continue') {
+      try {
+        this.start(Simulation.load(read('save')))
+      } catch {
+        this.show(
+          'error',
+          panel('Save unavailable', '<p>The local record is damaged or from an incompatible version.</p>')
+        )
+      }
+    } else if (id.startsWith('diff')) {
+      this.diff = Number(id.slice(4))
+      this.ui.querySelectorAll('.tabs button').forEach((el) => el.classList.toggle('on', el === b))
+      $('difftext').textContent = difficultyHint(this.diff)
+    } else if (id === 'launch')
+      this.start(
+        new Simulation({ mode: this.mode, difficulty: this.diff, seed: $('seed').value.trim() || seed() })
+      )
+    else if (id === 'retry')
+      this.show(
+        'retry',
+        panel(
+          'Restart sortie?',
+          `<p>Restart the same sector seed and discard progress on this sortie?</p>${button('restart', 'Restart', 'primary')}${button('back', 'Cancel')}`
+        )
+      )
+    else if (id === 'restart') this.start(new Simulation(this.sim))
+    else if (['manual', 'credits', 'scores'].includes(id)) this.show(id, guide(id, this.settings))
+    else if (id === 'settings' || id.startsWith('options-'))
+      this.show('settings', settingsPanel(this.settings, id.split('-')[1]))
+    else if (id === 'defaults') {
+      this.settings.keys = { ...bindings }
+      this.persist()
+      this.activate('options-Keys')
+    } else if (id.startsWith('bind-')) {
+      if (this.binding) this.resetBind()
+      this.binding = id.slice(5)
+      b.textContent = 'Press key'
+    } else if (this.live) {
+      if (id.startsWith('cell-')) this.sim.action('destination', +id.slice(5))
+      else if (id.startsWith('power-')) this.sim.action('power', id.slice(6))
+      else if (id.startsWith('repair')) this.sim.action('repair', id.split('-')[1])
+      else this.command(id)
+      this.refresh()
+    }
+  }
+  resetBind() {
+    if (this.binding)
+      this.ui.querySelector('[data-id="bind-' + this.binding + '"]').textContent = keyCap(
+        this.settings.keys[this.binding]
+      )
+    this.binding = null
+  }
+  switchView(view) {
+    if (view === this.view) view = 'flight'
+    if (this.sim.jump && view !== 'flight') return
+    if (view === 'map' && this.sim.mode === 'skirmish') {
+      this.notify('Jump network offline in skirmish')
+      return
+    }
+    this.show('play', ['flight', 'rear'].includes(view) ? '' : consoles(view, this.sim, this.caps))
+    this.view = view
+    this.instructor?.done.add(view)
+    if (view === 'scanner') this.audio.event({ type: 'scan' }, this.sim)
+    this.refresh()
+  }
+  command(k) {
+    if (views.includes(k)) this.switchView(k)
+    else if (k === 'cockpit') {
+      this.settings.minimal = !this.settings.minimal
+      this.persist()
+    } else if (actions.includes(k)) {
+      const success = this.sim.action(k)
+      if (k === 'jump' && success && this.view !== 'flight') this.switchView('flight')
+      if (k === 'shield' && success)
+        this.notify('Shields ' + (this.sim.player.shields ? 'online' : 'offline'))
+    }
+  }
+  key(code, target) {
+    this.audio.unlock()
+    if (this.binding) {
+      if (code === 'Escape') {
+        this.resetBind()
+        return true
+      }
+      if (/^(Control|Meta|Alt|F\d+$)/.test(code)) return true
+      const keys = this.settings.keys
+      const other = Object.keys(keys).find((k) => keys[k] === code)
+      if (other) {
+        keys[other] = keys[this.binding]
+        this.ui.querySelector('[data-id="bind-' + other + '"]').textContent = keyCap(keys[other])
+      }
+      keys[this.binding] = code
+      this.persist()
+      this.resetBind()
+      return true
+    }
+    if (code === 'Escape') {
+      this.back()
+      return true
+    }
+    if (code === this.settings.keys.metrics && target.tagName !== 'INPUT') {
+      this.settings.metrics = !this.settings.metrics
+      this.persist()
+      return true
+    }
+    if (!this.live) {
+      if (this.screen === 'home' && (move[code] || (code === 'Enter' && !target.closest('.tools')))) {
+        this.padAction(move[code] || 'confirm')
+        return true
+      }
+      if (code === 'Enter' && this.screen === 'brief' && target.tagName !== 'BUTTON') {
+        this.activate('launch')
+        return true
+      }
+      return false
+    }
+    const k = Object.keys(this.settings.keys).find((k) => this.settings.keys[k] === code)
+    if (this.view === 'map' && move[code]) {
+      this.padAction(move[code])
+      return true
+    }
+    if (!k) {
+      const preset = thrustPreset(code)
+      if (!this.inFlight || preset === null) return false
+      if (this.sim.action('setThrottle', preset)) this.audio.event({ type: 'click' }, this.sim)
+      return true
+    }
+    this.input.held.add(code)
+    this.input.tap(k)
+    if (views.includes(k) || actions.includes(k) || k === 'cockpit') {
+      this.command(k)
+      this.audio.event({ type: 'click' }, this.sim)
+    }
+    return true
+  }
+  padAction(a) {
+    if (a === 'pause') {
+      if (this.live) this.pause()
+      else if (this.screen === 'pause') this.back()
+      return
+    }
+    if (a === 'back') return this.back()
+    if (this.inFlight) return this.command(a)
+    if (this.live && this.view === 'map') {
+      if (a === 'confirm') this.command('jump')
+      else {
+        const { x, y } = this.sim.galaxy.sectors[this.sim.destination]
+        const nextX = x + Number(a === 'right') - Number(a === 'left')
+        const nextY = y + Number(a === 'down') - Number(a === 'up')
+        if (nextX >= 0 && nextX < 10) this.sim.action('destination', nextY * 10 + nextX)
+        this.refresh()
+      }
+      return
+    }
+    const home = this.screen === 'home'
+    const buttons = [...this.ui.querySelectorAll((home ? 'nav ' : 'article ') + 'button:enabled')]
+    let current = home ? this.ui.querySelector('nav .selected') : document.activeElement
+    if (!buttons.includes(current)) current = this.ui.querySelector('article .primary') || buttons[0]
+    if (!current) return
+    if (a === 'confirm') {
+      current.click()
+      return
+    }
+    const dir = ['up', 'left'].includes(a) ? -1 : 1
+    const next = buttons[(buttons.indexOf(current) + dir + buttons.length) % buttons.length]
+    if (home) this.select(next)
+    else next.focus()
+  }
+  message(text, alert) {
+    const el = $('comms')
+    if (el.textContent !== text) el.textContent = text
+    el.classList.toggle('alert', alert)
+  }
+  refresh() {
+    if (!this.live) return
+    const s = this.sim,
+      keys = this.caps
+    if (s.mode === 'campaign' && s.time - this.saved >= 8) this.save()
+    const caution = !this.inFlight && s.time - s.player.hitTime < 2
+    $('comms').classList.toggle('overlay', !this.inFlight)
+    if (!this.inFlight) {
+      const warning = this.alert && this.noticeEnd > s.time ? this.notice : ''
+      this.message(
+        caution ? 'UNDER FIRE · HULL ' + Math.ceil(s.player.hull) + '% · ESC TO RETURN' : warning,
+        true
+      )
+      updateConsole(this.view, s, this.ui, this.history)
+      return
+    }
+    this.message(this.noticeEnd > s.time ? this.notice : '', this.alert)
+    const j = s.jump
+    $('travel').textContent = j
+      ? (j.emergency ? 'TOW' : j.phase.toUpperCase()) +
+        '  /  ' +
+        s.galaxy.sectors[j.to].code +
+        '  ·  ' +
+        Math.round(j.progress * 100) +
+        '%' +
+        (j.emergency
+          ? ''
+          : j.phase === 'warp'
+            ? '   [' + keys.jump + '] SKIP'
+            : '   [' + keys.track + '] ACCELERATE')
+      : s.docking
+        ? 'AUTO DOCK  /  ' + keys.dock + ' CANCEL'
+        : s.docked
+          ? 'DOCKED  /  THRUST TO LAUNCH'
+          : ''
+    $('lesson').textContent = this.instructor?.text(s, keys) || ''
+    $('tips').textContent = j
+      ? ''
+      : this.view === 'rear'
+        ? keys.rear + '  FORWARD'
+        : s.enemies.length
+          ? keys.track +
+            ' TRACK   ·   ' +
+            keys.fire +
+            ' FIRE   ·   ' +
+            keys.cycle +
+            ' CYCLE   ·   ' +
+            keys.special +
+            ' TORPEDO'
+          : keys.map +
+            ' MAP   ·   ' +
+            keys.jump +
+            ' JUMP   ·   ' +
+            keys.scanner +
+            ' SCAN   ·   ' +
+            keys.engineering +
+            ' POWER' +
+            (s.station ? '   ·   ' + keys.dock + ' DOCK' : '')
+  }
+  simulate() {
+    const s = this.sim
+    const control = this.inFlight ? this.input.sample() : { scanner: this.view === 'scanner' }
+    s.step(step, control)
+    this.instructor?.update(s)
+    let lastBlast = false
+    for (const e of s.events.splice(0)) {
+      if (e.type === 'explosion') lastBlast = true
+      if (e.text) this.notify(e.text, e.type === 'warning')
+      if (e.type === 'warning' && !this.inFlight) this.refresh()
+      this.audio.event(e, s)
+      this.renderer.event(e, s.time)
+      if (['dock', 'arrival'].includes(e.type)) this.save()
+    }
+    if (s.result) this.finish(lastBlast)
+  }
+  tick = (now) => {
+    const dt = Math.min(0.15, (now - this.last) * 0.001)
+    this.last = now
+    this.clock += dt
+    this.frames++
+    this.input.gamepad()
+    if (this.screen === 'afterglow') {
+      this.blastTime += dt
+      if (this.blastTime >= 2.45) this.show('result', results(this.sim))
+    }
+    if (this.live) {
+      this.acc += dt
+      while (this.live && this.acc >= step) {
+        this.simulate()
+        this.acc -= step
+      }
+      if (this.live && this.view === 'scanner') drawScanner($('scan'), this.sim)
+      if (this.clock >= (this.nextRefresh || 0)) {
+        this.refresh()
+        this.nextRefresh = this.clock + 0.1
+      }
+    }
+    this.audio.update(this.sim, !this.live && !!this.sim)
+    // Keep an inactive flight paused without spending a frame on a covered scene.
+    if (document.hasFocus() || this.live || !this.sim || now - (this.lastPaint || 0) > 250) {
+      const elapsed = this.screen === 'afterglow' ? this.blastTime : this.screen === 'result' ? 4 : 0
+      this.renderer.draw(
+        this.sim,
+        this.view,
+        this.settings,
+        this.sim ? this.sim.time + elapsed : this.clock,
+        dt
+      )
+      this.lastPaint = now
+    }
+    const stats = $('metrics')
+    stats.hidden = !this.settings.metrics
+    if (now - this.stamp > 500) {
+      const fps = (this.frames * 1000) / (now - this.stamp),
+        s = this.sim,
+        r = this.renderer.gl.info.render
+      stats.textContent =
+        Math.round(fps) +
+        ' FPS  ' +
+        (1000 / fps).toFixed(1) +
+        ' ms\n' +
+        r.calls +
+        ' calls  ' +
+        r.triangles +
+        ' triangles' +
+        (s
+          ? '\n' +
+            (s.enemies.length + s.shots.length + s.rocks.length + 1 + Number(!!s.station)) +
+            ' entities  ' +
+            s.current.code +
+            '  ' +
+            duration(s.time) +
+            '\nSeed ' +
+            s.seed
+          : '')
+      this.frames = 0
+      this.stamp = now
+    }
+    requestAnimationFrame(this.tick)
+  }
+}

@@ -1,0 +1,61 @@
+import { bindings } from '../core/Input.js'
+
+export function read(key, fallback = null) {
+  try {
+    return JSON.parse(localStorage.getItem('ve.' + key)) ?? fallback
+  } catch {
+    return fallback
+  }
+}
+export function store(key, value) {
+  try {
+    if (value === null) localStorage.removeItem('ve.' + key)
+    else localStorage.setItem('ve.' + key, JSON.stringify(value))
+    return true
+  } catch {
+    return false
+  }
+}
+export function settings() {
+  const cfg = read('options', {})
+  const keys = { ...bindings, ...cfg.keys }
+  // Only migrate the original default pair. A pilot can swap it back in Settings.
+  if (!cfg.keyLayoutVersion && keys.fire === 'KeyZ' && keys.brake === 'Space') {
+    keys.fire = bindings.fire
+    keys.brake = bindings.brake
+  }
+  return {
+    music: 0.4,
+    effects: 0.6,
+    ambience: 0.48,
+    comms: 0.64,
+    muted: false,
+    quality: 'medium',
+    bloom: true,
+    reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    flashes: true,
+    minimal: false,
+    metrics: false,
+    advanced: false,
+    invert: false,
+    sensitivity: 1,
+    deadzone: 0.16,
+    ...cfg,
+    keyLayoutVersion: 2,
+    keys,
+  }
+}
+export function score(s) {
+  const { score, rank } = s.report()
+  const list = read('scores', [])
+  list.push({
+    score,
+    rank,
+    seed: s.seed,
+    mode: s.mode,
+    difficulty: s.difficulty,
+    time: s.time,
+    result: s.result,
+  })
+  return store('scores', list.sort((a, b) => b.score - a.score).slice(0, 20))
+}
