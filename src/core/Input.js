@@ -1,4 +1,5 @@
 import { Controllers, readControllers } from './Controllers.js'
+import { MenuPointer } from './MenuPointer.js'
 import { renderControllerSettings } from '../ui/ControllerSettings.js'
 
 export const bindings = {
@@ -61,9 +62,11 @@ export class Input {
     this.game = game
     this.held = new Set()
     this.controllers = new Controllers()
+    this.menuPointer = new MenuPointer()
     this.clear()
     const surface = document.querySelector('#space')
     window.addEventListener('keydown', (e) => {
+      this.menuPointer.hide()
       if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) {
         this.clear()
         return
@@ -74,6 +77,9 @@ export class Input {
       }
       if (game.key(e.code, e.target)) e.preventDefault()
     })
+    for (const event of ['pointermove', 'pointerdown', 'wheel']) {
+      window.addEventListener(event, () => this.menuPointer.hide(), { passive: true })
+    }
     window.addEventListener('keyup', (e) => this.held.delete(e.code))
     window.addEventListener('blur', () => {
       this.clear()
@@ -83,8 +89,12 @@ export class Input {
       this.clear()
       game.save()
     })
-    window.addEventListener('gamepaddisconnected', (e) => this.controllers.forget(e.gamepad.index))
-    window.addEventListener('gamepadconnected', (e) => this.controllers.forget(e.gamepad.index))
+    for (const event of ['gamepaddisconnected', 'gamepadconnected']) {
+      window.addEventListener(event, (e) => {
+        this.controllers.forget(e.gamepad.index)
+        this.menuPointer.hide()
+      })
+    }
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.clear()
@@ -154,6 +164,7 @@ export class Input {
   }
   clear() {
     this.controllers?.reset()
+    this.menuPointer?.hide()
     this.game?.touch?.clear()
     this.pulse = this.seek = false
     this.held.clear()
@@ -164,18 +175,50 @@ export class Input {
     const controllers = this.controllers
     if (document.hidden || !document.hasFocus()) {
       controllers.reset()
+      this.menuPointer?.hide()
       return
     }
     const { pads, status } = readControllers()
     const config = document.querySelector('#controller-config')
-    if (config) {
-      controllers.reset()
-      renderControllerSettings(config, pads, status, this.game)
+    if (config) renderControllerSettings(config, pads, status, this.game)
+    const { screen, view, inFlight, settings } = this.game
+    const devicesBefore = controllers.devices
+    const actions = controllers.poll(pads, settings, inFlight, !!config)
+    const cursor = this.menuPointer
+    if (!inFlight && pads.length) {
+      for (const [index, previous] of devicesBefore) {
+        if (controllers.devices.get(index)?.profile.key !== previous.profile.key) cursor?.hide()
+      }
+      cursor?.update(controllers.pointer)
+      // One menu operation per frame, even with overlapping bindings or two pads.
+      const action = actions[0]
+      if (!action) return
+      if (action === 'back' || action === 'pause') {
+        this.game.padAction(action)
+        return
+      }
+      if (action === 'pointerPrevious') {
+        cursor?.activate(-1, true)
+        return
+      }
+      const confirm = action === 'confirm' || action === 'pointerClick'
+      if (confirm && cursor?.visible) {
+        cursor.activate()
+        return
+      }
+      if (!confirm) cursor?.hide()
+      // Preserve the game's selected home item, sector grid and credit controls.
+      if (
+        screen !== 'home' &&
+        view !== 'map' &&
+        !this.game.credits &&
+        cursor?.navigate(this.game.ui, confirm ? 'confirm' : action)
+      )
+        return
+      this.game.padAction(confirm ? 'confirm' : action)
       return
     }
-    const actions = controllers.poll(pads, this.game.settings, this.game.inFlight)
-    // Commands can synchronously change screens, views, or reset input.
-    const { screen, view } = this.game
+    cursor?.hide()
     const devices = controllers.devices
     for (const action of actions) {
       this.game.padAction(action)

@@ -424,3 +424,307 @@ test('wake-up with opposing shoulders held requires both to be released', () => 
   c.poll([p], s, true)
   assert.equal(c.control.roll, 1)
 })
+
+// Follow-up simulated browser-device regressions; physical controllers require separate testing.
+test('menu pointer edges are neutral-armed, fire only in flight and never repeat while held', () => {
+  const c = new Controllers(),
+    p = pad(),
+    s = settings()
+  c.poll([p], s, false)
+  p.axes[2] = 1
+  press(p, 7)
+  assert.deepEqual(c.poll([p], s, false), ['pointerClick'])
+  assert.equal(c.pointer.x, 1)
+  assert.equal(c.control.fire, false)
+  assert.deepEqual(c.poll([p], s, false), [])
+  c.poll([p], s, true)
+  assert.equal(c.pointer.x, 0)
+  assert.equal(c.control.fire, false)
+  p.axes[2] = 0
+  press(p, 7, false)
+  c.poll([p], s, true)
+  press(p, 7)
+  assert.deepEqual(c.poll([p], s, true), [])
+  assert.equal(c.control.fire, true)
+})
+
+test('raw preset explicit opt-in and alternate flight layouts', () => {
+  const c = new Controllers(),
+    p = pad(0, '', 'raw'),
+    s = settings()
+  saveProfile(s, p, { custom: false, preset: 'southpaw' })
+  c.poll([p], s, true)
+  p.axes = [1, -1, -1, 1]
+  c.poll([p], s, true)
+  assert.equal(c.control.yaw, 1)
+  assert.equal(c.control.pitch, 1)
+  assert.equal(c.control.strafe, -1)
+  assert.equal(c.control.thrust, -1)
+  p.axes = [0, 0, 0, 0]
+  saveProfile(s, p, { custom: false, preset: 'translation' })
+  c.poll([p], s, true)
+  p.axes[1] = -1
+  c.poll([p], s, true)
+  assert.equal(c.control.lift, 1)
+  assert.equal(c.control.thrust, 0)
+  press(p, 10)
+  c.poll([p], s, true)
+  assert.equal(c.control.thrust, 1)
+})
+
+test('Windows raw DS4 preset translates Cross, triggers, hat and right stick', () => {
+  const c = new Controllers(),
+    p = pad(0, '', 'raw DS4', 10, 14),
+    s = settings()
+  p.axes[3] = p.axes[4] = -1
+  p.axes[9] = 1.285714
+  saveProfile(s, p, { custom: false, preset: 'raw-ds4' })
+  c.poll([p], s, false)
+  press(p, 1)
+  assert.deepEqual(c.poll([p], s, false), ['confirm'])
+  press(p, 1, false)
+  c.poll([p], s, false)
+  p.axes[9] = -1
+  assert.deepEqual(c.poll([p], s, false), ['up'])
+  p.axes[9] = 1.285714
+  c.poll([p], s, true)
+  p.axes[5] = -1
+  p.axes[4] = 1
+  c.poll([p], s, true)
+  assert.equal(c.control.pitch, 1)
+  assert.equal(c.control.fire, true)
+})
+
+test('virtual cursor activates only game UI, cycles enabled choices and hides safely', async () => {
+  const { MenuPointer } = await import('../src/core/MenuPointer.js')
+  const previous = globalThis.document
+  let clicks = 0,
+    events = [],
+    inGame = true,
+    target
+  const node = { style: {}, setAttribute() {} }
+  globalThis.document = {
+    documentElement: { clientWidth: 800, clientHeight: 600 },
+    createElement: () => node,
+    body: { append() {} },
+    elementFromPoint: () => ({ closest: () => target }),
+  }
+  try {
+    const pointer = new MenuPointer()
+    target = {
+      tagName: 'BUTTON',
+      closest: () => (inGame ? {} : null),
+      click() {
+        clicks++
+      },
+    }
+    assert.equal(pointer.activate(), false)
+    pointer.update({ x: 1, y: 0, scroll: 0 }, 100)
+    assert.equal(pointer.visible, true)
+    assert.equal(pointer.activate(), true)
+    assert.equal(clicks, 1)
+    inGame = false
+    assert.equal(pointer.activate(), false)
+    inGame = true
+    target = {
+      tagName: 'SELECT',
+      closest: () => ({}),
+      options: [{}, { disabled: true }, {}],
+      selectedIndex: 0,
+      dispatchEvent(event) {
+        events.push(event.type)
+      },
+    }
+    assert.equal(pointer.activate(), true)
+    assert.equal(target.selectedIndex, 2)
+    assert.deepEqual(events, ['input', 'change'])
+    assert.equal(pointer.activate(-1), true)
+    assert.equal(target.selectedIndex, 0)
+    pointer.hide()
+    assert.equal(pointer.activate(), false)
+  } finally {
+    if (previous === undefined) delete globalThis.document
+    else globalThis.document = previous
+  }
+})
+test('preset menu sticks never swap, small drift is ignored and arming requires neutral', () => {
+  for (const preset of ['classic', 'southpaw', 'translation']) {
+    const c = new Controllers(),
+      p = pad(),
+      s = { ...settings(), deadzone: 0 }
+    saveProfile(s, p, { custom: false, preset })
+    p.axes[2] = 1
+    c.poll([p], s, false)
+    assert.equal(c.pointer.x, 0)
+    p.axes[2] = 0.09
+    c.poll([p], s, false)
+    assert.equal(c.pointer.x, 0)
+    p.axes = [0, 1, -1, 1]
+    c.poll([p], s, false)
+    assert.deepEqual(c.pointer, { x: -1, y: 1, scroll: 1 })
+    c.forget(p.index)
+    assert.deepEqual(c.pointer, { x: 0, y: 0, scroll: 0 })
+  }
+})
+
+test('manual configuration retains a known menu layout without enabling flight commands', () => {
+  for (const raw of [false, true]) {
+    const c = new Controllers(),
+      p = raw ? pad(1, '', 'raw', 10, 14) : pad(),
+      s = settings()
+    if (raw) {
+      p.axes[3] = p.axes[4] = -1
+      p.axes[9] = 1.2857
+    }
+    saveProfile(s, p, { custom: false, preset: raw ? 'raw-ds4' : 'southpaw' })
+    bind(s, p, { menu: { confirm: 'b5' } })
+    const restored = JSON.parse(JSON.stringify(s))
+    const poll = () => c.poll([p], restored, false, true)
+    poll()
+    press(p, raw ? 1 : 0)
+    assert.deepEqual(poll(), ['confirm'])
+    assert.deepEqual(poll(), [])
+    press(p, raw ? 1 : 0, false)
+    poll()
+    press(p, raw ? 2 : 1)
+    assert.deepEqual(poll(), ['back'])
+    assert.deepEqual(c.control, neutral())
+    press(p, raw ? 2 : 1, false)
+    c.poll([p], restored, false)
+    press(p, 5)
+    assert.deepEqual(c.poll([p], restored, false), ['confirm'])
+  }
+})
+
+test('raw DS4 is opt-in and all hat directions, triggers and face buttons translate', () => {
+  const c = new Controllers(),
+    p = pad(0, '', 'DS4', 10, 14),
+    s = settings()
+  p.axes[3] = p.axes[4] = -1
+  const poll = () => c.poll([p], s, false)
+  poll()
+  press(p, 1)
+  assert.deepEqual(poll(), [])
+  press(p, 1, false)
+  saveProfile(s, p, { custom: false, preset: 'raw-ds4' })
+  poll()
+  for (const [slot, edges] of [
+    ['up'],
+    ['up', 'right'],
+    ['right'],
+    ['down', 'right'],
+    ['down'],
+    ['down', 'left'],
+    ['left'],
+    ['up', 'left'],
+  ].entries()) {
+    p.axes[9] = slot / 3.5 - 1
+    assert.deepEqual(poll(), edges)
+    p.axes[9] = 1.285714
+    poll()
+  }
+  for (const value of [0, 0.01, -0.04, NaN, Infinity]) {
+    p.axes[9] = value
+    assert.deepEqual(poll(), [])
+  }
+  for (const [index, edge] of [
+    [3, 'pointerPrevious'],
+    [4, 'pointerClick'],
+  ]) {
+    p.axes[index] = 1
+    assert.deepEqual(poll(), [edge])
+    assert.deepEqual(poll(), [])
+    p.axes[index] = -1
+    poll()
+  }
+  const fly = () => c.poll([p], s, true)
+  fly()
+  for (const [index, action] of [
+    [1, 'cycle'],
+    [2, 'dock'],
+    [3, 'map'],
+    [8, 'scanner'],
+    [9, 'pause'],
+  ]) {
+    press(p, index)
+    assert.deepEqual(fly(), [action])
+    press(p, index, false)
+    fly()
+  }
+  press(p, 0)
+  p.axes[3] = 1
+  fly()
+  assert(c.control.special && c.control.track)
+})
+
+test('unsupported or corrupt preset IDs cannot enable raw pads', () => {
+  const p = pad(0, '', 'unverified', 4, 12),
+    s = settings()
+  for (const preset of ['raw-ds4', 'classic', 'translation', '__proto__', 1]) {
+    saveProfile(s, p, { custom: false, preset })
+    assert.equal(profileFor(s, p).preset, '')
+    const c = new Controllers()
+    c.poll([p], s, false)
+    press(p, 0)
+    assert.deepEqual(c.poll([p], s, false), [])
+    press(p, 0, false)
+  }
+})
+
+test('two pads combine pointer axes, keep release edges independent and clear on removal', () => {
+  const c = new Controllers(),
+    a = pad(0),
+    b = pad(2),
+    s = settings()
+  const poll = () => c.poll([b, a], s, false)
+  poll()
+  a.axes[2] = -1
+  b.axes[2] = b.axes[3] = 1
+  press(a, 7)
+  press(b, 7)
+  assert.deepEqual(poll(), ['pointerClick'])
+  assert.deepEqual(c.pointer, { x: -1, y: 1, scroll: 0 })
+  assert.deepEqual(c.poll([b], s, false), [])
+  assert.equal(c.pointer.x, 1)
+  c.poll([], s, false)
+  assert.deepEqual(c.pointer, { x: 0, y: 0, scroll: 0 })
+  assert.deepEqual(poll(), [])
+  assert.deepEqual(c.pointer, { x: 0, y: 0, scroll: 0 })
+})
+
+test('menu confirmation prefers the panel action over the header close button and respects explicit focus', async (t) => {
+  const { MenuPointer } = await import('../src/core/MenuPointer.js')
+  const doc = { activeElement: null }
+  const previous = globalThis.document
+  const style = globalThis.getComputedStyle
+  t.after(() => {
+    if (previous === undefined) delete globalThis.document
+    else globalThis.document = previous
+    if (style === undefined) delete globalThis.getComputedStyle
+    else globalThis.getComputedStyle = style
+  })
+  globalThis.document = doc
+  globalThis.getComputedStyle = () => ({ visibility: 'visible' })
+  const clicks = []
+  const button = (name, header = false) => ({
+    tagName: 'BUTTON',
+    getClientRects: () => [{}],
+    matches: () => false,
+    closest: (selector) => selector === '#interface' || (selector === 'article' && !header),
+    click: () => clicks.push(name),
+    focus() {
+      doc.activeElement = this
+    },
+    scrollIntoView() {},
+  })
+  const close = button('back', true)
+  const items = [close, button('shield'), button('repair')]
+  const root = { querySelectorAll: () => items }
+  const cursor = new MenuPointer()
+  cursor.navigate(root, 'confirm')
+  assert.deepEqual(clicks, ['shield'])
+  cursor.navigate(root, 'up')
+  assert.equal(doc.activeElement, close)
+  cursor.navigate(root, 'confirm')
+  assert.deepEqual(clicks, ['shield', 'back'])
+})

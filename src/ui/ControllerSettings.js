@@ -8,6 +8,7 @@ import {
   deviceKey,
   profileFor,
   saveProfile,
+  presetsFor,
 } from '../core/Controllers.js'
 
 const panels = new WeakMap()
@@ -32,7 +33,8 @@ export function renderControllerSettings(root, pads, status, game) {
   const signature = JSON.stringify([status, pads.map((p) => [p.index, deviceKey(p)])])
   let view = panels.get(root)
   if (view?.signature !== signature) {
-    const restore = view?.focusIndex
+    const restore = view?.focusIndex,
+      restorePreset = view?.focusPreset
     root.replaceChildren()
     root.append(element('p', status || 'Connected controllers. Standard-mapped gamepads work automatically.'))
     view = { signature, monitors: new Map(), fields: new Map(), last: -Infinity }
@@ -41,23 +43,82 @@ export function renderControllerSettings(root, pads, status, game) {
       const profile = profileFor(game.settings, pad)
       const field = element('fieldset')
       field.append(element('legend', `Controller ${pad.index}: ${String(pad.id || 'Unnamed').slice(0, 256)}`))
+      let focus
+      const monitor = element('p')
+      monitor.className = 'controller-readings'
+      view.monitors.set(pad.index, monitor)
+      field.append(
+        element(
+          'p',
+          'Browser mapping: ' +
+            (pad.mapping || 'raw / unrecognized') +
+            ' · ' +
+            pad.axes.length +
+            ' axes · ' +
+            pad.buttons.length +
+            ' buttons'
+        )
+      )
+      field.append(monitor)
+      const available = presetsFor(pad)
+      if (available.some(([id]) => id === 'raw-ds4')) {
+        field.append(
+          element(
+            'small',
+            'Choose Windows raw only after checking these readings. Cross 1, Circle 2, Square 0, Triangle 3, Options 9. Left stick axes 0/1, right 2/5, L2/R2 3/4 (−1 to +1), D-pad 9. Otherwise use manual mapping.'
+          )
+        )
+      }
+      if (available.length) {
+        const title = element('p', 'Choose a flight preset:')
+        field.append(title)
+        for (const [value, name] of available) {
+          const preset = element(
+            'button',
+            (profile.preset === value || (value === 'classic' && profile.standard && !profile.preset)
+              ? '✓ '
+              : '') + name
+          )
+          preset.type = 'button'
+          preset.setAttribute('aria-pressed', String(preset.textContent.startsWith('✓')))
+          if (restorePreset === value) focus = preset
+          // This control has no data-id; keep the game's delegated button handler out.
+          preset.addEventListener('click', (event) => {
+            event.stopPropagation()
+            saveProfile(game.settings, pad, { preset: value, custom: false })
+            game.persist()
+            view.focusIndex = pad.index
+            view.focusPreset = value
+            view.signature = null
+          })
+          field.append(preset)
+        }
+      }
       const mode = element('label', 'Use custom mapping ')
       const checkbox = element('input')
       checkbox.type = 'checkbox'
-      checkbox.checked = !profile.standard
+      checkbox.checked = !(profile.standard || profile.preset)
       checkbox.disabled = pad.mapping !== 'standard'
       mode.append(checkbox)
-      field.append(mode)
+      if (pad.mapping !== 'standard' && profile.preset) {
+        const manual = element('button', 'Switch to manual mapping')
+        manual.type = 'button'
+        manual.addEventListener('click', (event) => {
+          event.stopPropagation()
+          saveProfile(game.settings, pad, { custom: true, preset: '' })
+          game.persist()
+          view.focusIndex = pad.index
+          view.signature = null
+        })
+        field.append(manual)
+      } else field.append(mode)
       checkbox.addEventListener('change', () => {
-        saveProfile(game.settings, pad, { custom: checkbox.checked })
+        saveProfile(game.settings, pad, { custom: checkbox.checked, preset: profile.menuPreset })
         game.persist()
         view.focusIndex = pad.index
         view.signature = null
       })
-      const monitor = element('p')
-      view.monitors.set(pad.index, monitor)
-      field.append(monitor)
-      if (!profile.standard) {
+      if (!profile.standard && !profile.preset) {
         for (const [group, actions] of Object.entries({
           axes,
           held: heldActions,
@@ -96,6 +157,7 @@ export function renderControllerSettings(root, pads, status, game) {
               const current = profileFor(game.settings, pad)
               saveProfile(game.settings, pad, {
                 custom: true,
+                preset: '',
                 [group]: { ...current[group], [action]: select.value },
               })
               for (const peer of peers) peer.value = select.value
@@ -108,7 +170,10 @@ export function renderControllerSettings(root, pads, status, game) {
         }
       }
       root.append(field)
-      if (restore === pad.index) checkbox.focus()
+      if (restore === pad.index)
+        (focus ?? (checkbox.disabled ? field.querySelector('summary') : checkbox))?.focus({
+          preventScroll: true,
+        })
     }
   }
   const now = performance.now()

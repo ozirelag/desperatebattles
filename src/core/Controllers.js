@@ -97,12 +97,62 @@ const validBinding = (v, p, axis) => {
   return axis ? `a${Number(match[1])}${match[2]}` : `b${Number(match[1])}`
 }
 
+// Explicit presets only for unknown raw layouts; never guess from the name.
+export function presetsFor(pad) {
+  const list = []
+  if (pad.mapping === 'standard' || (axisCount(pad) >= 4 && buttonCount(pad) >= 16))
+    list.push(
+      ['classic', 'Classic / standard order'],
+      ['southpaw', 'Southpaw / left-stick aim'],
+      ['translation', 'Spaceflight / lift first']
+    )
+  if (pad.mapping !== 'standard' && axisCount(pad) >= 10 && buttonCount(pad) >= 12)
+    list.push(['raw-ds4', 'DualShock 4 Windows raw HID (verify readings)'])
+  return list
+}
+// Opt-in Windows Chromium raw DS4 layout. Other drivers may expose different indices.
+// Reference: Chromium gamepad_standard_mappings_win.cc, MapperDualshock4.
+export function canonicalPad(pad, preset) {
+  if (preset !== 'raw-ds4') return pad
+  const b = (i) => pressed(pad, i)
+  const trigger = (i) => finite(pad.axes[i]) && pad.axes[i] > 0.1
+  const hat = pad.axes[9]
+  // Only accept the eight discrete hat positions. Out-of-range and centered values are idle.
+  const slot = finite(hat) ? (hat + 1) * 3.5 : NaN
+  const d = slot >= 0 && slot <= 7 && Math.abs(slot - Math.round(slot)) < 0.12 ? Math.round(slot) : -1
+  return {
+    axes: [pad.axes[0], pad.axes[1], pad.axes[2], pad.axes[5]],
+    buttons: [
+      b(1),
+      b(2),
+      b(0),
+      b(3),
+      b(4),
+      b(5),
+      trigger(3),
+      trigger(4),
+      b(8),
+      b(9),
+      b(10),
+      b(11),
+      [0, 1, 7].includes(d),
+      [3, 4, 5].includes(d),
+      [5, 6, 7].includes(d),
+      [1, 2, 3].includes(d),
+      b(12),
+    ].map((pressed) => ({ pressed })),
+  }
+}
 export function profileFor(settings, pad) {
   const profiles = Array.isArray(settings?.controllerProfiles)
     ? settings.controllerProfiles.slice(0, MAX_PROFILES)
     : []
   const key = deviceKey(pad)
   const stored = profiles.find((p) => p?.key === key)
+  const available = presetsFor(pad)
+  const preset = available.some(([key]) => key === stored?.preset) ? stored.preset : ''
+  // Keep a known menu layout while editing an empty or partial manual profile.
+  const menuPreset = preset || (pad.mapping === 'standard' ? 'classic' : '')
   const standard = pad.mapping === 'standard' && stored?.custom !== true
   const groups = { axes: {}, held: {}, flight: {}, menu: {} }
   for (const [group, actions] of Object.entries({
@@ -113,7 +163,14 @@ export function profileFor(settings, pad) {
   })) {
     for (const a of actions) groups[group][a] = validBinding(stored?.[group]?.[a], pad, group === 'axes')
   }
-  return { key, standard, ...groups }
+  return {
+    key,
+    standard,
+    menuPreset,
+    preset: stored?.custom === true ? '' : preset,
+    hasMenu: Object.values(groups.menu).some(Boolean),
+    ...groups,
+  }
 }
 
 export function saveProfile(settings, pad, changes) {
@@ -122,7 +179,15 @@ export function saveProfile(settings, pad, changes) {
   const profiles = Array.isArray(settings.controllerProfiles)
     ? settings.controllerProfiles.slice(0, MAX_PROFILES)
     : []
-  const next = { ...current, ...changes, key, custom: changes.custom ?? !current.standard }
+  const next = {
+    ...current,
+    ...changes,
+    key,
+    custom: changes.custom ?? !(current.standard || current.preset),
+  }
+  if (next.custom && current.menuPreset) next.preset = current.menuPreset
+  delete next.hasMenu
+  delete next.menuPreset
   delete next.standard
   settings.controllerProfiles = [next, ...profiles.filter((p) => p?.key !== key)].slice(0, MAX_PROFILES)
 }
@@ -131,30 +196,45 @@ const boundAxis = (pad, binding, d) =>
   binding ? rawAxis(pad, Number(binding.slice(1, -1)), d) * (binding.endsWith('-') ? -1 : 1) : 0
 const boundButton = (pad, binding) => !!binding && pressed(pad, Number(binding.slice(1)))
 
-function evaluate(pad, profile, deadzone, flight) {
+function evaluate(pad, profile, deadzone, flight, configuring) {
+  if (!flight) {
+    deadzone = finite(deadzone) ? Math.max(0.16, deadzone) : 0.16
+    if (!profile.standard && !profile.preset && profile.menuPreset && (configuring || !profile.hasMenu)) {
+      profile = { ...profile, preset: profile.menuPreset }
+    }
+  }
   const control = neutral()
   let edges, buttonsDown
-  if (profile.standard) {
+  let pointer = { x: 0, y: 0, scroll: 0 }
+  if (profile.standard || profile.preset) {
+    pad = canonicalPad(pad, profile.preset)
     const axis = (i) => rawAxis(pad, i, deadzone)
     const down = (i) => pressed(pad, i)
-    const shift = down(10)
+    const aim = profile.preset === 'southpaw' ? 0 : 2,
+      move = 2 - aim
+    const shift = down(10),
+      vertical = axis(move + 1),
+      liftFirst = profile.preset === 'translation'
+    if (!flight) pointer = { x: axis(2), y: axis(3), scroll: axis(1) }
     if (flight)
       Object.assign(control, {
-        yaw: axis(2),
-        pitch: -axis(3),
+        yaw: axis(aim),
+        pitch: -axis(aim + 1),
         roll: Number(down(5)) - Number(down(4)),
-        lift: shift ? -axis(1) : 0,
-        thrust: shift ? 0 : -axis(1),
-        strafe: axis(0),
+        lift: shift !== liftFirst ? -vertical : 0,
+        thrust: shift !== liftFirst ? 0 : -vertical,
+        strafe: axis(move),
         fire: down(7),
         special: down(2),
         track: down(6),
-        boost: shift && axis(1) === 0,
+        boost: shift && vertical === 0,
         brake: down(11),
       })
     edges = Object.entries(flight ? standardFlight : standardMenu)
       .filter(([i]) => down(Number(i)))
       .map(([, a]) => a)
+    if (!flight && down(7)) edges.push('pointerClick')
+    if (!flight && down(6)) edges.push('pointerPrevious')
     // Even if two opposing controls cancel, do not arm until both are released.
     buttonsDown = pad.buttons.some((b) => b?.pressed === true)
   } else {
@@ -166,9 +246,24 @@ function evaluate(pad, profile, deadzone, flight) {
     edges = Object.entries(bindings)
       .filter(([, b]) => boundButton(pad, b))
       .map(([a]) => a)
+    if (!flight) {
+      pointer = {
+        x: boundAxis(pad, profile.axes.yaw, deadzone),
+        y: -boundAxis(pad, profile.axes.pitch, deadzone),
+        scroll: -boundAxis(pad, profile.axes.thrust, deadzone),
+      }
+      if (boundButton(pad, profile.held.fire)) edges.push('pointerClick')
+      if (boundButton(pad, profile.held.track)) edges.push('pointerPrevious')
+    }
     buttonsDown = edges.length > 0 || (flight && heldActions.some((a) => control[a]))
   }
-  return { control, edges, quiet: !buttonsDown && axes.every((a) => control[a] === 0) }
+  return {
+    control,
+    edges,
+    pointer,
+    quiet:
+      !buttonsDown && axes.every((a) => control[a] === 0) && Object.values(pointer).every((v) => v === 0),
+  }
 }
 
 export class Controllers {
@@ -178,19 +273,23 @@ export class Controllers {
   reset() {
     this.devices = new Map()
     this.control = neutral()
+    this.pointer = { x: 0, y: 0, scroll: 0 }
     this.flight = null
   }
   forget(index) {
     this.devices.delete(index)
     // Clear cached output immediately; the next poll restores remaining devices.
     this.control = neutral()
+    this.pointer = { x: 0, y: 0, scroll: 0 }
   }
-  poll(pads, settings, flight) {
-    if (this.flight !== flight) this.reset()
+  poll(pads, settings, flight, configuring = false) {
+    if (this.flight !== flight || this.configuring !== configuring) this.reset()
+    this.configuring = configuring
     this.flight = flight
     const next = new Map(),
       control = neutral(),
-      actions = new Set()
+      actions = new Set(),
+      pointer = { x: 0, y: 0, scroll: 0 }
     // Stable index order breaks equal-magnitude ties and makes results reproducible.
     for (const pad of [...pads].sort((a, b) => a.index - b.index)) {
       const previous = this.devices.get(pad.index)
@@ -198,7 +297,7 @@ export class Controllers {
       const profiles = settings.controllerProfiles
       const valid = previous && previous.profile.key === deviceKey(pad) && previous.profiles === profiles
       const profile = valid ? previous.profile : profileFor(settings, pad)
-      const current = evaluate(pad, profile, settings.deadzone, flight)
+      const current = evaluate(pad, profile, settings.deadzone, flight, configuring)
       const armed = (valid && previous.armed) || current.quiet
       next.set(pad.index, { profile, profiles, armed, edges: new Set(current.edges) })
       // Require a neutral observation after connection, remap, focus or mode changes.
@@ -206,10 +305,13 @@ export class Controllers {
       for (const a of axes)
         if (Math.abs(current.control[a]) > Math.abs(control[a])) control[a] = current.control[a]
       for (const a of heldActions) control[a] ||= current.control[a]
+      for (const a of Object.keys(pointer))
+        if (Math.abs(current.pointer[a]) > Math.abs(pointer[a])) pointer[a] = current.pointer[a]
       for (const a of current.edges) if (!previous.edges.has(a)) actions.add(a)
     }
     this.devices = next
     this.control = control
+    this.pointer = pointer
     return [...actions]
   }
 }
