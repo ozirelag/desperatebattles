@@ -144,7 +144,7 @@ test('the blueprint library bounds writes, ignores corrupt rows and preserves sa
 test('trial scores are ranked locally, capped at twelve and deduplicated by exact blueprint', (t) => {
   storage(t)
   store('scores', [{ score: 42 }])
-  store('trialScores1', [
+  store('trialScores2', [
     null,
     { design: stock, score: -1 },
     { design: stock, score: '19' },
@@ -281,7 +281,7 @@ test('trial action records the tested ship and loading its rank restores that fi
   assert.equal(yard.ctx.trial, 2)
   await yard.action('bench')
   const runs = yard.ctx.runs
-  assert.equal(runs.length, 3)
+  assert.equal(runs.length, 4)
   assert.equal(
     rankings()[0].score,
     runs.reduce((sum, r) => sum + r.score, 0)
@@ -335,4 +335,137 @@ test('reference flight predictions agree with real jumps, 30 seconds of thrust a
     for (let cooling = 0; cooling <= 4; cooling++) {
       checkForecast({ ...presets[2], modules: { ...empty, beam, cooling } })
     }
+})
+
+test('the suggested fit is one undo step and preserves a pinned reference through edits and comparisons', async (t) => {
+  const yard = editor(t)
+  const { ctx } = yard
+  const page = () => yard.get('yard-page').innerHTML
+  await yard.action('tab-Trials')
+  await yard.action('pin')
+  assert.notEqual(ctx.reference, ctx.draft)
+  await yard.action('tab-Outfit')
+  await yard.action('less-kits')
+  const partial = structuredClone(ctx.draft)
+  assert.match(page(), /Torpedo bays \+1/)
+  await yard.action('fitfill')
+  assert.equal(ctx.draft.modules.torpedoes, 2)
+  assert.equal(ctx.draft.modules.kits, 0)
+  assert.doesNotMatch(page(), /data-id="fitfill"/)
+  await yard.action('undo')
+  assert.deepEqual(ctx.draft, partial)
+  await yard.action('fitfill')
+  ctx.draft.name = 'Breakwater'
+  await yard.action('tab-Shields')
+  await yard.action('plan-assault')
+  assert.deepEqual(ctx.reference, stock)
+  await yard.action('tab-Trials')
+  assert.match(page(), /B · Pinned/)
+  assert.match(page(), /Torpedo bays/)
+  await yard.action('choose-3')
+  await yard.action('bench')
+  assert.equal(ctx.runs.length, 4)
+  assert.equal(ctx.referenceRuns.length, 4)
+  assert.notDeepEqual(ctx.runs, ctx.referenceRuns)
+  assert.deepEqual(
+    rankings().map((row) => row.design),
+    [ctx.draft]
+  )
+  assert.equal(ctx.inspect, 3)
+  assert.match(page(), /Orison/)
+  assert.match(page(), /First breach/)
+  assert.match(page(), /Damage blocked \/ hull lost/)
+  assert.match(page(), /Ventral/)
+  await yard.action('inspect-3')
+  assert.doesNotMatch(page(), /First breach/)
+  await yard.action('inspect-0')
+  assert.match(page(), /First breach/)
+  assert.doesNotMatch(page(), /<span>Orison<\/span>/)
+  await yard.action('loadref')
+  assert.deepEqual(ctx.draft, stock)
+  assert.equal(ctx.runs, null)
+  assert.equal(ctx.referenceRuns, null)
+  await yard.action('undo')
+  assert.equal(ctx.draft.name, 'Breakwater')
+  assert.deepEqual(ctx.reference, stock)
+})
+
+test('comparison picker isolates library, archive, incoming and scored designs from the draft', async (t) => {
+  const yard = editor(t)
+  const { ctx } = yard
+  ctx.shared = { ...presets[1], name: 'Incoming & "A"' }
+  store('trialScores1', [{ design: presets[2], score: 2345 }])
+  writeLibrary([presets[1]])
+  await yard.action('tab-Trials')
+  await yard.action('bench')
+  assert.match(yard.get('yard-page').innerHTML, /Identical designs/)
+  const board = rankings()
+  await yard.action('pick')
+  assert.match(yard.get('yard-page').innerHTML, /Incoming &#38; &#34;A&#34;/)
+  await yard.action('back')
+  assert.equal(ctx.picking, false)
+  assert.equal(yard.departure, undefined)
+  for (const [action, ship] of [
+    ['factory-2', presets[2]],
+    ['stored-0', presets[1]],
+    ['scored-0', stock],
+    ['previous-0', presets[2]],
+    ['shared-0', ctx.shared],
+  ]) {
+    await yard.action('pick')
+    assert.equal(ctx.picking, true)
+    assert.match(yard.get('yard-page').innerHTML, new RegExp('data-id="' + action + '"'))
+    await yard.action(action)
+    assert.deepEqual(ctx.reference, ship)
+    assert.equal(ctx.picking, false)
+    assert.equal(ctx.runs, null)
+    assert.deepEqual(ctx.draft, stock)
+    assert.deepEqual(rankings(), board)
+  }
+  assert.match(yard.get('yard-page').innerHTML, /B · Challenge/)
+  await yard.action('archive-0')
+  assert.deepEqual(ctx.draft, presets[2])
+  assert.deepEqual(ctx.reference, ctx.shared)
+  assert.deepEqual(rankings(), board)
+  assert.equal(read('trialScores1')[0].score, 2345)
+})
+
+test('copying a challenge selects a clean URL even with clipboard permission denied', async (t) => {
+  const yard = editor(t)
+  await yard.action('tab-Trials')
+  const field = yard.get('challenge-url')
+  let selected = false
+  field.select = () => {
+    selected = true
+  }
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  globalThis.location = { href: 'https://example.org/game/play/?seed=private#old' }
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      clipboard: {
+        writeText: async () => {
+          throw Error('Denied')
+        },
+      },
+    },
+  })
+  t.after(() => {
+    delete globalThis.location
+    if (previous) Object.defineProperty(globalThis, 'navigator', previous)
+    else delete globalThis.navigator
+  })
+  await yard.action('share')
+  assert.equal(selected, true)
+  assert.equal(field.hidden, false)
+  assert.equal(field.value, 'https://example.org/game/play/?shipyard=1#challenge=' + encodeShip(stock))
+  assert.match(yard.get('yard-notice').textContent, /Link selected/)
+  let copied
+  navigator.clipboard.writeText = async (value) => {
+    copied = value
+  }
+  await yard.action('share')
+  assert.equal(copied, field.value)
+  assert.match(yard.get('yard-notice').textContent, /Challenge link copied/)
+  assert.deepEqual(rankings(), [])
 })

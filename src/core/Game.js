@@ -1,6 +1,6 @@
 import { Credits } from '../ui/Credits.js'
 import { Shipyard, shipyardMarkup } from '../ui/Shipyard.js'
-import { selectedDesign } from '../persistence/Blueprints.js'
+import { selectedDesign, decodeChallenge } from '../persistence/Blueprints.js'
 import { normalizeDesign } from '../configuration/Design.js'
 import { priorities } from '../simulation/Shields.js'
 import { challenges, makeTrial } from '../simulation/Trials.js'
@@ -96,10 +96,20 @@ export class Game {
       briefing(this.mode, this.diff, value, !!read('save'), this.caps, this.active, this.activeSaved)
     )
   }
-  openYard() {
+  openYard(fragment = '') {
     if (this.live) {
       if (!this.sim.canRefit) return this.notify('Refit at a secure campaign relay while docked', true)
       this.save()
+    }
+    let shared = null,
+      message = ''
+    if (fragment) {
+      try {
+        shared = decodeChallenge(fragment)
+        if (shared) message = 'Challenge from ' + shared.name + '. Run comparison or load B to try the ship.'
+      } catch (error) {
+        message = error.message
+      }
     }
     this.showYard({
       origin: this.screen,
@@ -107,7 +117,10 @@ export class Game {
       view: this.view,
       seed: this.screen === 'brief' ? $('seed').value : null,
       draft: normalizeDesign(this.live ? this.sim.design : this.active),
-      page: 'Outfit',
+      page: shared ? 'Trials' : 'Outfit',
+      message,
+      reference: shared,
+      shared,
       trial: 0,
       undo: [],
       confirm: null,
@@ -155,6 +168,7 @@ export class Game {
     this.trialSession = null
     Object.assign(this, flight)
     ctx.page = 'Trials'
+    ctx.picking = false
     ctx.message = 'Test flight ended. Draft retained.'
     this.showYard(ctx)
   }
@@ -198,7 +212,9 @@ export class Game {
         : s.mode === 'training'
           ? 'Flight school · Meridian'
           : this.trialSession
-            ? 'Test flight · ' + challenges[this.trialSession.ctx.trial].name
+            ? s.rescue
+              ? 'Clear the siege before ' + s.rescue.name + ' goes dark'
+              : 'Test flight · ' + challenges[this.trialSession.ctx.trial].name
             : 'Clear the sector'
     )
     this.save()
@@ -479,9 +495,19 @@ export class Game {
       keys = this.caps
     if (s.mode === 'campaign' && s.time - this.saved >= 8) this.save()
     const caution = !this.inFlight && s.time - s.player.hitTime < 2
+    const rescue = s.rescue
+    const left = rescue ? Math.max(0, rescue.deadline - s.time) : 0
+    const countdown = rescue
+      ? rescue.name +
+        ' · ' +
+        Math.ceil(s.current.station.hp) +
+        '% relay · ' +
+        (Math.max(0, Math.ceil(left * 10 - 1e-8)) / 10).toFixed(1) +
+        's left'
+      : ''
     $('comms').classList.toggle('overlay', !this.inFlight)
     if (!this.inFlight) {
-      const warning = this.alert && this.noticeEnd > s.time ? this.notice : ''
+      const warning = countdown || (this.alert && this.noticeEnd > s.time ? this.notice : '')
       this.message(
         caution ? 'UNDER FIRE · HULL ' + Math.ceil(s.player.hull) + '% · ESC TO RETURN' : warning,
         true
@@ -508,7 +534,12 @@ export class Game {
         : s.docked
           ? 'DOCKED  /  THRUST TO LAUNCH' + (s.canRefit ? '   ·   ' + keys.refit + ' REFIT' : '')
           : ''
-    $('lesson').textContent = this.instructor?.text(s, keys) || ''
+    const lesson = $('lesson')
+    lesson.classList.toggle('rescue', !!rescue)
+    lesson.classList.toggle('urgent', !!rescue && left <= 5)
+    lesson.textContent = rescue
+      ? countdown + ' · ' + s.enemies.length + (s.enemies.length === 1 ? ' hostile' : ' hostiles')
+      : this.instructor?.text(s, keys) || ''
     $('tips').textContent = j
       ? ''
       : this.view === 'rear'

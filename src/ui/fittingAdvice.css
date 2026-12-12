@@ -1,0 +1,36 @@
+.yard .fit-advice {
+  margin: 0.55em 0;
+  padding: 0.55em 0.8em 0.7em;
+  background: linear-gradient(100deg, #102a3b, #10213280);
+  border-left: 2px solid var(--blue);
+  line-height: 1.3;
+}
+.yard .fit-advice > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25em 0.9em;
+}
+.yard .fit-advice small {
+  margin-right: auto;
+  color: var(--blue);
+}
+.yard .fit-advice button {
+  border-color: #66b2cb;
+  color: var(--blue);
+  padding: 0.45em 0.7em;
+  font-size: 0.86em;
+}
+.yard .fit-advice strong {
+  display: block;
+  margin: 0.28em 0;
+  color: #f5faff;
+}
+.yard .fit-effects {
+  color: #a7e5ef;
+  font-size: 0.94em;
+  font-variant-numeric: tabular-nums;
+}
+.yard .fit-cost {
+  color: #ffb280;
+}

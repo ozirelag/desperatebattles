@@ -77,6 +77,7 @@ export function hurt(s, amount, source, velocity) {
   const loss = Math.min(p.hull - (s.mode === 'training' ? 10 : 0), breach)
   s.stats.damage += blocked + loss
   s.stats.leaks[p.lastFace] += loss
+  if (loss > 0 && s.stats.firstBreach === null) s.stats.firstBreach = { time: s.time, face: p.lastFace }
   s.emit(breach > 0 ? 'damage' : 'shield', null, source, { face: p.lastFace, blocked, loss })
   if (breach <= 0) return
   p.hull -= loss

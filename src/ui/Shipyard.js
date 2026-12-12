@@ -20,7 +20,11 @@ import {
   decodeShip,
   rankings,
   rankDesign,
+  challengeUrl,
+  legacyRankings,
 } from '../persistence/Blueprints.js'
+import { fitAdviceMarkup, suggestModules } from './FittingAdvice.js'
+import { trialPage, opponent, totalScore } from './TrialPanel.js'
 import { ShipPreview } from '../rendering/ShipPreview.js'
 import { challenges, runBenchmarks } from '../simulation/Trials.js'
 
@@ -98,6 +102,7 @@ function outfit(d) {
   return `<div class="load-bar"><strong>Module space</strong><b>${free} free / ${budget}</b></div>
     <div class="slots">${Array.from({ length: budget }, (_, i) => '<i class="' + (i < budget - free ? 'used' : '') + '"></i>').join('')}</div>
     <p>${free ? 'Add modules or try a different fit.' : 'Remove a module to free space.'} Each square is one unit. Core systems stay installed.</p>
+    ${fitAdviceMarkup(d)}
     ${Object.entries(modules)
       .map(([k, m]) => {
         const n = d.modules[k]
@@ -159,24 +164,6 @@ function libraryPage(ctx) {
     <textarea id="ship-code" rows="3" aria-label="Blueprint share code" maxlength="704" spellcheck="false" placeholder="DB1.…">${validName(ctx.draft.name) ? encodeShip(ctx.draft) : ''}</textarea>
     <div class="code-actions">${button('copy', 'Copy my code')}${button('import', 'Import code')}</div></div>`
 }
-function trialPage(ctx) {
-  const runs = ctx.runs,
-    board = rankings()
-  return `<div class="load-bar"><strong>Proving ground</strong><b>Unranked flight</b></div>
-  <p>Choose a test flight or run the same automated pilot in all three encounters. Your campaign and high scores are safe.</p>
-  ${challenges.map((c, i) => `<div class="part"><div><strong>${c.name}</strong><small>${c.description}</small></div>${option('choose-' + i, ctx.trial === i ? 'Selected' : 'Select', ctx.trial === i)}</div>`).join('')}
-  ${button('bench', 'Run automated trials ' + icon('arrow'), 'yard-run')}
-  ${
-    runs
-      ? `<div class="bench-results"><small>Result · ${runs.reduce((sum, r) => sum + r.score, 0)} points</small>
-  ${runs.map((r) => `<div class="part"><div><strong>${r.name} · ${r.won ? 'Clear' : 'Failed'}</strong><small>${r.time}s · ${r.hull} hull · ${r.energy} EN used · ${r.reserveSpent} reserve used</small></div><b>${r.score}</b></div>`).join('')}</div>`
-      : ''
-  }
-  <div class="yard-details"><small>Design leaderboard · this browser</small>
-  <p>Top twelve by total score. Each kill earns 100. A clear earns 1,000 plus 5 per hull point and 10 per second left, less energy spent. Load a design to inspect its fit.</p>
-  ${board.map(({ design, score }, i) => `<div class="part"><strong>${i + 1}. ${esc(design.name)}</strong><b>${score}</b>${button('rank-' + i, 'Load')}</div>`).join('')}</div>`
-}
-
 export class Shipyard {
   constructor(ui, ctx, reduced, leave) {
     this.ui = ui
@@ -197,6 +184,8 @@ export class Shipyard {
     this.get('ship-name').oninput = (event) => {
       ctx.draft.name = event.target.value
       ctx.confirm = null
+      ctx.runs = ctx.referenceRuns = null
+      if (ctx.page === 'Trials') this.showPage()
       this.notice(
         validName(ctx.draft.name) ? 'Save to keep this blueprint.' : 'Enter a ship name (1–24 characters).'
       )
@@ -227,7 +216,7 @@ export class Shipyard {
       b.textContent = pending ? 'Confirm' : 'Delete'
       b.classList.toggle('danger', pending)
     }
-    for (const id of ['apply', 'save', 'bench', 'trial']) {
+    for (const id of ['apply', 'save', 'bench', 'trial', 'pin', 'share']) {
       const el = this.ui.querySelector('[data-id="' + id + '"]')
       if (el) el.disabled = !validName(draft.name)
     }
@@ -320,7 +309,7 @@ export class Shipyard {
     if (ctx.undo.length > 80) ctx.undo.shift()
     change(ctx.draft)
     ctx.confirm = null
-    ctx.runs = null
+    ctx.runs = ctx.referenceRuns = null
     if (redraw) this.render()
     this.notice('Draft changed. Save a copy or use this fit.')
   }
@@ -328,6 +317,14 @@ export class Shipyard {
     this.edit(() => {
       this.ctx.draft = normalizeDesign(d)
     })
+  }
+  compareWith(design) {
+    const ctx = this.ctx
+    ctx.reference = design && design === ctx.shared ? design : normalizeDesign(design)
+    ctx.picking = false
+    ctx.runs = ctx.referenceRuns = null
+    this.showPage(true)
+    this.notice(ctx.reference.name + ' pinned as B. Change the draft, then run a comparison.')
   }
   moveFace(index, step, redraw = true) {
     const [low, high] = [2, 40],
@@ -350,11 +347,20 @@ export class Shipyard {
     try {
       switch (op) {
         case 'back':
+        case 'pick':
+        case 'cancelpick':
+          if (op === 'back' && !ctx.picking) return this.leave(op)
+          ctx.picking = op === 'pick'
+          this.showPage(true)
+          this.notice(ctx.picking ? 'Choose a ship to pin as B.' : 'Comparison ship unchanged.')
+          break
         case 'apply':
         case 'trial':
-          if (op !== 'back') ctx.draft = normalizeDesign(d)
+          ctx.draft = normalizeDesign(d)
+          ctx.picking = false
           return this.leave(op)
         case 'tab':
+          ctx.picking = false
           ctx.page = key
           this.showPage(true)
           this.notice(
@@ -367,7 +373,7 @@ export class Shipyard {
         case 'undo':
           if (ctx.undo.length) {
             ctx.draft = ctx.undo.pop()
-            ctx.runs = null
+            ctx.runs = ctx.referenceRuns = null
             this.render()
             this.notice('Previous fit restored.')
           }
@@ -387,6 +393,10 @@ export class Shipyard {
         case 'orient':
           this.preview.reset()
           break
+        case 'fitfill':
+          this.edit((d) => (d.modules = suggestModules(d)))
+          this.notice('Suggested modules fitted. Undo restores the previous fit.')
+          break
         case 'less':
         case 'more':
           if (
@@ -405,18 +415,45 @@ export class Shipyard {
           break
         case 'choose':
           ctx.trial = +key
+          ctx.inspect = ctx.trial
           this.showPage()
           this.notice('Test flight · ' + challenges[key].name)
           break
+        case 'pin':
+          return this.compareWith(d)
+        case 'factory':
+          return this.compareWith(presets[key])
+        case 'shared':
+          return this.compareWith(ctx.shared)
+        case 'stored':
+          return this.compareWith(library()[key])
+        case 'scored':
+          return this.compareWith(rankings()[key].design)
+        case 'previous':
+          return this.compareWith(legacyRankings()[key].design)
+        case 'loadref':
+          this.load(opponent(ctx))
+          break
+        case 'archive':
+          this.load(legacyRankings()[key].design)
+          break
+        case 'inspect':
+          ctx.inspect = ctx.inspect === +key ? null : +key
+          this.showPage()
+          break
         case 'bench': {
-          const results = runBenchmarks(normalizeDesign(d))
+          const draft = normalizeDesign(d)
+          const reference = opponent(ctx)
+          const results = runBenchmarks(draft)
+          ctx.referenceRuns = encodeShip(draft) === encodeShip(reference) ? results : runBenchmarks(reference)
           ctx.runs = results
+          ctx.inspect = ctx.trial
           const saved = rankDesign(d, results)
           this.showPage()
           this.ui.querySelector('.bench-results').scrollIntoView({ block: 'nearest' })
           this.notice(
             saved
-              ? 'Trials complete · ' + results.reduce((a, r) => a + r.score, 0) + ' points'
+              ? 'Trials complete · ' + totalScore(results) + ' points'
               : 'Trials complete. Could not save leaderboard.'
           )
           break
@@ -454,20 +491,26 @@ export class Shipyard {
           if (i >= 0) all[i] = fit
           else all.push(fit)
           writeLibrary(all)
+          ctx.picking = false
           ctx.page = 'Library'
           this.showPage(true)
           this.notice('Saved ' + fit.name + ' in this browser.')
           break
         }
+        case 'share':
         case 'copy': {
-          const field = this.get('ship-code')
-          field.value = encodeShip(d)
+          const share = op === 'share'
+          const field = this.get(share ? 'challenge-url' : 'ship-code')
+          field.value = share ? challengeUrl(d, location.href) : encodeShip(d)
+          field.hidden = false
           field.select()
           try {
             await navigator.clipboard.writeText(field.value)
-            this.notice('Blueprint code copied.')
+            this.notice(
+              share ? 'Challenge link copied. Only the design is shared.' : 'Blueprint code copied.'
+            )
           } catch {
-            this.notice('Code selected. Use Copy on your keyboard.')
+            this.notice((share ? 'Link' : 'Code') + ' selected. Use Copy on your keyboard.')
           }
           break
         }

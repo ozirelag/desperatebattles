@@ -4,7 +4,7 @@ import { Game } from '../src/core/Game.js'
 import { Simulation } from '../src/simulation/Simulation.js'
 import { stock, presets, normalizeDesign } from '../src/configuration/Design.js'
 import { bindings } from '../src/core/Input.js'
-import { selectedDesign } from '../src/persistence/Blueprints.js'
+import { selectedDesign, encodeShip, rankings } from '../src/persistence/Blueprints.js'
 import { read, store, settings } from '../src/persistence/Store.js'
 import { briefing, home } from '../src/ui/Menu.js'
 
@@ -130,5 +130,72 @@ test('legacy I and Y remaps retain precedence over new shortcuts and names stay 
   ]) {
     assert.ok(text.includes('A &#38; &#34;B&#34;'))
     assert.ok(!text.includes('<script>'))
+  }
+})
+
+test('opening a challenge leaves the selected ship, saved game and scores alone', (t) => {
+  const g = harness(t)
+  const snapshot = new Simulation({ seed: 'PRESERVE' }).save()
+  store('save', snapshot)
+  g.active = presets[1]
+  store('activeShip', g.active)
+  g.menu()
+  g.openYard('#challenge=' + encodeShip(presets[2]))
+  const { ctx } = g.yard
+  assert.equal(ctx.page, 'Trials')
+  assert.deepEqual(ctx.draft, presets[1])
+  assert.deepEqual(ctx.reference, presets[2])
+  assert.equal(ctx.reference, ctx.shared)
+  assert.match(ctx.message, /Solstice/)
+  g.back()
+  g.openYard('#challenge=DB1.invalid')
+  assert.match(g.yard.ctx.message, /Invalid challenge/)
+  assert.equal(g.yard.ctx.reference, null)
+  assert.equal(g.yard.ctx.page, 'Outfit')
+  assert.deepEqual(g.yard.ctx.draft, presets[1])
+  assert.deepEqual(selectedDesign(), presets[1])
+  assert.equal(read('save'), snapshot)
+  assert.deepEqual(rankings(), [])
+})
+
+test('Last Signal shows time and relay integrity, debriefs both outcomes, and returns to the same berth', (t) => {
+  const g = harness(t)
+  const campaign = new Simulation({ seed: 'DEEP SKY' })
+  g.start(campaign)
+  campaign.action('dock')
+  for (let i = 0; i < 3000 && !campaign.docked; i++) campaign.step(1 / 60)
+  g.command('refit')
+  const before = read('save')
+  g.yard.ctx.trial = 3
+  const reference = (g.yard.ctx.reference = normalizeDesign(presets[2]))
+  for (const rescue of [false, true]) {
+    g.activate('trial')
+    const s = g.sim
+    g.refresh()
+    const lesson = document.getElementById('lesson')
+    assert.match(lesson.textContent, /Orison · 100% relay · 18.0s left · 5 hostiles/)
+    if (!rescue) s.action('setThrottle', 1)
+    const input = rescue ? { track: true, fire: true, special: true } : { boost: true }
+    for (let tick = 0; tick < 1080 && !s.result; tick++) {
+      s.step(1 / 60, input)
+      if (!rescue && tick === 1078) {
+        g.refresh()
+        assert.match(lesson.textContent, /1% relay · 0.1s left/)
+      }
+    }
+    assert.equal(s.result, rescue ? 'victory' : 'defeat')
+    g.finish()
+    assert.match(g.ui.innerHTML, rescue ? /Orison saved/ : /Orison lost/)
+    assert.match(g.ui.innerHTML, rescue ? /Time to relief/ : /Time flown/)
+    assert.match(g.ui.innerHTML, /First breach/)
+    assert.doesNotMatch(g.ui.innerHTML, / pts/)
+    assert.equal(read('scores'), null)
+    assert.deepEqual(rankings(), [])
+    g.activate('endTrial')
+    assert.equal(g.yard.ctx.reference, reference)
+    assert.equal(g.yard.ctx.trial, 3)
+    assert.equal(g.sim, campaign)
+    assert.equal(g.sim.save(), before)
+    assert.equal(read('save'), before)
   }
 })

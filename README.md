@@ -10,13 +10,21 @@ Fly the VX–07 Kestrel, GD–12 Vigil or DN–31 Solstice in **Operation Last L
 
 **[Flight manual and control reference](FLIGHT-MANUAL.md)** · [Development and verification log](DEVELOPMENT.md) · [Licenses](public/licenses.txt)
 
-## New in 1.1
+## Shipyard in 1.2.0
 
 [**Open the Shipyard**](https://sdruckerfig.github.io/desperatebattles/play/?shipyard=1) · [**Watch the credits**](https://sdruckerfig.github.io/desperatebattles/play/?credits=1)
 
-Choose a hull, name it and fit ten types of equipment. Start with a Kestrel and trade one repair locker for a torpedo bay. Move four points from aft to fore. Your ship now carries six torpedoes and two repair kits. The nose can absorb 64 damage with a full reserve, but turning away leaves only four points aft once the reserve runs out.
+**Save Orison in 18 seconds.** Choose **Trials → Last Signal → Test flight**. Destroy all five attackers before the relay falls. Docking is offline. Stay at zero thrust, hold **X** to track and **Space** to fire, and add **M** for torpedoes. Test flights are unranked and leave your campaign safe.
 
-Choose **Test flight** to fly a draft without risking your campaign. **Trials** compares designs against three fixed formations with the same automated pilot. Save up to 24 blueprints locally or share one via a DB1 code. **Use ship** selects the draft for new campaigns and skirmishes. Existing campaigns keep their own ship. Dock at a safe relay and press **Y** to refit.
+**Try a different fit.** In **Trials**, choose **Pin draft as B**. In **Outfit**, remove a repair locker from the Kestrel. Review the suggested torpedo bay and choose **Fit** to add it. **Undo** reverses the suggestion. Try moving four shield points from aft to fore for more protection on approach.
+
+[**Challenge Breakwater**](https://sdruckerfig.github.io/desperatebattles/play/?shipyard=1#challenge=DB1.WyJCcmVha3dhdGVyIiwiaW50ZXJjZXB0b3IiLCJlbWJlciIsWzEsMSwxLDEsMCwxLDEsMiwwLDFdLFsyMiw0LDgsOCw4LDgsNDJdXQ) to try that exact design against your own ship. It carries six torpedoes, two repair kits, 22 points forward and four aft.
+
+**Compare the results.** Return to **Trials → Run comparison**. The same automatic pilot flies your draft A and reference B through four fixed encounters. Expand any result to see when and where the first hit reached the hull. Only A competes for this browser's top twelve. **Change B** lets you pick a saved fit or a ranked design, including those on the separate three-trial board. **Load B** copies it into A.
+
+**Share a challenge.** Choose **Copy draft challenge link** to send another pilot your design as B. The link carries only the blueprint. Opening it leaves both pilots' saves and scores intact. The **Library** also stores up to 24 local blueprints and accepts DB1 codes. **Use ship** selects a design for new campaigns and skirmishes. To change an existing campaign ship, dock at a safe relay and press **Y**.
+
+## Credits
 
 The credits run for 16 seconds, with four seconds per shot. Use **Space** to pause or replay, **← / →** to change shots and **Esc** to return. A direct link starts silently until a user gesture. Choose **Enable sound** to hear the score. Reduced motion starts paused with still compositions.
 
@@ -58,7 +66,7 @@ Progress is stored in the current browser's localStorage. One automatic campaign
 
 | Area | Contents |
 | --- | --- |
-| Shipyard | Three hulls, four liveries, ten equipment types, six shield faces, shared reserve, preflight energy forecast, blueprint codes, practice sorties and local trials |
+| Shipyard | Three hulls, four liveries, ten equipment types, fitting advice, six shield faces, shared reserve, energy forecast, blueprint codes, challenge links and four playable or automated trials |
 | Flight and combat | Six-axis motion, assisted and inertial settings, roll, throttle, boost, brake, lead calculation, cooling, shields, collisions, guided photon torpedoes and eight damageable systems |
 | Strategic layer | 100 seeded sectors, five installations, independent fleet routes, reinforcement, active sieges, coverage discounts, loss penalties, supplies, emergency tow, docking and mission evaluation |
 | Encounters | Six original ship classes with different movement, support, aiming and evasion behavior. Four difficulty profiles change the formations, reaction intervals, pressure and targeting assistance |
@@ -80,7 +88,7 @@ Progress is stored in the current browser's localStorage. One automatic campaign
 
 ## Verification and limits
 
-The 1.1 suite includes 240 complete campaign runs with the reference pilot. The OpenAI Browser plugin timed out during this update, so the new visuals and interactive flows still need browser review. In version 1.0 a browser playthrough of Pilot seed **ZY2V01L5** finished with six fleets removed, five relays surviving and a score of 11,876. See [DEVELOPMENT.md](DEVELOPMENT.md) for scope, performance samples and remaining checks.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for current test results, browser coverage, performance samples and remaining checks. The 1.1 suite included 240 complete campaign runs with the reference pilot. Browser review of 1.1 was blocked by a plugin timeout. A version 1.0 browser playthrough of Pilot seed **ZY2V01L5** finished with six fleets removed, five relays surviving and a score of 11,876.
 
 The game uses a single local campaign slot and has no cloud sync. Generated scores, synth communications and procedural scenery keep the package small. Fleet positions are strategic records outside the active sector. Docking service and resource pickup are automatic once their conditions are met. Damage to navigation causes an arrival offset within the chosen sector. The simulation tests sample seeds and cannot establish that every person can win every generated configuration. Physical controllers, listening tests and other browser engines still need hands-on verification.
 

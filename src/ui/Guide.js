@@ -38,11 +38,16 @@ export function guide(page, settings) {
     <p>${cap('shield')} toggles all shields. The upper-left display always points nose up, even in rear view. FWD and AFT cover the nose and tail, PORT and STBD the left and right, TOP and BTM the dorsal and ventral faces. The amber outline tracks your selected enemy. A solid mark shows the last hit. Red means damage reached the hull.</p>
     <p>Each hit drains one face, then the shared reserve (RES). An exclamation mark means the face is open. Roll or turn a stronger face toward the threat. Switching shields off saves energy but leaves every face exposed.</p>
     <p>${cap('priority', 'KeyI')} cycles recharge priority. Balanced shares charge by deficit. Approach fills fore first, Escape fills aft first. Open Engineering with ${cap('engineering')} to reinforce a face immediately. Each transfer moves up to ${TRANSFER_LIMIT} points from the other five faces for ${TRANSFER_FEE} energy. Reserve charge stays in place.</p>
-    <h3>06 / Current controls</h3><p>Use the number row or keypad for thrust. 0 cuts thrust, 1–8 set 10–80% and 9 sets full power. The wheel fine-tunes throttle. Escape releases the mouse and pauses. Change bindings in Settings.</p>
+    <h3>06 / Shipyard trials</h3>
+    <p>In Outfit, remove a module to see suggested additions and their trade-offs. <b>Fit</b> keeps installed equipment. <b>Undo</b> reverses the suggestion in one step.</p>
+    <p>Choose Trials → Last Signal → Test flight. Save Orison by destroying all five attackers before 18 seconds. Docking is offline. Stay at zero thrust, hold ${cap('track')} to track and ${cap('fire')} to fire, and add ${cap('special')} for torpedoes.</p>
+    <p>A is your draft. B starts as the stock ship. Choose <b>Pin draft as B</b> before editing, or use <b>Change B</b> to pick a saved or ranked design. <b>Load B</b> copies it into A. Choose <b>Run comparison</b> to have the same pilot fly both ships through four trials. Open a result to see when the hull first took damage and through which face.</p>
+    <p>Only A competes for the local top twelve. Earlier three-trial scores stay separate. Choose <b>Copy draft challenge link</b> to share your blueprint as B. Opening links, comparing ships and flying trials leave your saved campaign untouched.</p>
+    <h3>07 / Current controls</h3><p>Use the number row or keypad for thrust. 0 cuts thrust, 1–8 set 10–80% and 9 sets full power. The wheel fine-tunes throttle. Escape releases the mouse and pauses. Change bindings in Settings.</p>
     ${Object.entries(settings.keys)
       .map(([k, v]) => '<label>' + label(k) + '<kbd>' + esc(keyCap(v)) + '</kbd></label>')
       .join('')}
-    <h3>07 / Standard gamepad</h3>
+    <h3>08 / Standard gamepad</h3>
     <p>Right stick aims. Left stick sets throttle and strafe. Shoulders roll. Hold left trigger to track, right trigger to fire the beam. A cycles targets, B docks, X launches a photon torpedo and Y opens the map. Press the right stick to brake. Press the left stick to boost or hold it while moving vertically for lift. Keyboard ${esc(keyCap(settings.keys.shield))} toggles shields. D-pad up jumps, down opens engineering, left looks aft, right selects nearest. Start pauses.</p>
     ${button('back', 'Close manual')}`
   )

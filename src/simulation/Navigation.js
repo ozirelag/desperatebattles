@@ -139,6 +139,8 @@ export function docking(s, dt) {
   const p = s.player,
     station = s.station
   if (!station || s.docked) return
+  // The besieged trial relay is solid but cannot receive ships.
+  if (s.rescue) return collide(s, station)
   const dist = dir.subVectors(station.pos, p.pos).length()
   dir.normalize()
   const alignment = axis.copy(FORWARD).applyQuaternion(p.q).dot(dir)

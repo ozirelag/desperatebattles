@@ -1,12 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { Vector3 } from 'three'
 import { presets, stock } from '../src/configuration/Design.js'
+import { hurt } from '../src/simulation/Flight.js'
 import { faceIndex } from '../src/simulation/Shields.js'
 import { challenges, makeTrial, runBenchmarks } from '../src/simulation/Trials.js'
 
 test('trials are isolated skirmishes with deterministic fleets and bearings', () => {
-  assert.equal(challenges.length, 3)
-  const bearings = [[0], [0, 4, 5], [0, 1]]
+  assert.equal(challenges.length, 4)
+  const bearings = [[0], [0, 4, 5], [0, 1], [0, 2, 3]]
   const seeds = new Set()
   for (const [i, challenge] of challenges.entries()) {
     assert.ok(challenge.name && challenge.description)
@@ -32,7 +34,21 @@ test('trials are isolated skirmishes with deterministic fleets and bearings', ()
     assert.equal(twin.stats.shots, 0)
   }
   assert.equal(seeds.size, challenges.length)
-  for (const i of [-1, 3, '0', 1.25]) assert.throws(() => makeTrial(stock, i), RangeError)
+  for (const i of [-1, 4, '0', 1.25]) assert.throws(() => makeTrial(stock, i), RangeError)
+})
+
+test('first breach records the first hull loss, including with shields offline', () => {
+  const s = makeTrial(stock, 0)
+  hurt(s, 5, new Vector3(0, 0, -1))
+  assert.equal(s.stats.firstBreach, null)
+  s.step(1 / 60)
+  s.action('shield')
+  hurt(s, 3, new Vector3(-1, 0, 0))
+  s.step(1 / 60)
+  hurt(s, 12, new Vector3(0, 0, 1))
+  assert.deepEqual(s.stats.firstBreach, { time: 1 / 60, face: 2 })
+  assert.deepEqual(s.stats.absorbed, [5, 0, 0, 0, 0, 0])
+  assert.deepEqual(s.stats.leaks, [0, 12, 3, 0, 0, 0])
 })
 
 test('benchmark runs are repeatable and charge victories for energy spent', () => {
@@ -40,6 +56,7 @@ test('benchmark runs are repeatable and charge victories for energy spent', () =
   const first = runBenchmarks(design)
   assert.deepEqual(first, runBenchmarks(design))
   assert.deepEqual(design, stock)
+  assert.deepEqual(first.slice(0, 3).map((r) => r.score), [1862, 1783, 400])
   assert.deepEqual(
     first.map((r) => r.name),
     challenges.map((c) => c.name)
@@ -49,6 +66,12 @@ test('benchmark runs are repeatable and charge victories for energy spent', () =
   for (const row of first) {
     assert.ok(row.time > 0 && row.time <= 60)
     assert.ok(row.energy > 0 && row.reserveSpent > 0)
+    assert.equal(row.absorbed.length, 6)
+    assert.equal(row.leaks.length, 6)
+    assert.equal(Math.round(100 - row.leaks.reduce((a, b) => a + b)), row.hull)
+    assert.ok(row.absorbed.reduce((a, b) => a + b) >= row.reserveSpent)
+    assert.ok(row.firstBreach.time > 0 && row.firstBreach.time <= row.time)
+    assert.ok(row.leaks[row.firstBreach.face] > 0)
     assert.equal(row.time, Number(row.time.toFixed(1)))
     for (const key of ['energy', 'score', 'reserveSpent', 'kills', 'hull'])
       assert.ok(Number.isInteger(row[key]))

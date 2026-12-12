@@ -87,6 +87,8 @@ Open **Shipyard** and choose a hull. Each comes fully equipped. Switching hulls 
 
 Each square represents one unit of module space. All three presets fill their hull. Use **−** to free space before adding equipment with **+**. Each type accepts zero to four modules. Even with every module removed, the ship can fly, jump and fight.
 
+With space free, **Outfit** suggests additions based on your hull and installed equipment. Check the gains and energy costs before choosing **Fit**. It keeps everything installed, and one **Undo** reverses the whole suggestion. If only one unit remains and both torpedo bays and repair lockers are at their limits, free another unit for a larger module.
+
 | Module | Units each | Effect |
 | --- | ---: | --- |
 | Engine packs | 3 | Raise cruise and boost speed. Both draw more energy. |
@@ -121,6 +123,8 @@ Give the ship a name of 1–24 characters and choose its paint. **Use ship** sel
 
 To share a fit, open **Library → Copy my code**. If clipboard access fails, copy the selected text with your keyboard. Another pilot can paste the entire **DB1.** code into the same field and choose **Import code**. The game checks the module budget and shield limits, then loads the draft. Save it to keep it. The code carries the blueprint alone. Campaign progress and scores stay on the original device.
 
+For a head-to-head comparison, choose **Trials → Copy draft challenge link**. Anyone with the link can see the ship name, hull, paint, modules and shield layout. Opening it sets the shared design as **B** against the recipient's own ship **A**. The recipient can compare immediately or choose **Load B** to try the shared fit. Opening a challenge leaves saved blueprints, the selected ship, scores and campaign untouched.
+
 ## Ship trials
 
 Open **Shipyard → Trials**, select an encounter and press **Test flight** to fly your draft. Each exercise starts with five ships on Admiral difficulty and a fixed deployment. Return to the Shipyard after flying to adjust the draft. Test flights leave campaign progress and High Scores untouched.
@@ -130,10 +134,19 @@ Open **Shipyard → Trials**, select an encounter and press **Test flight** to f
 | Spearhead | A Titan leads two Bulwarks, a Regent and a Weaver straight ahead. Check how long fore and reserve last together. |
 | High Cross | A Titan screens a Regent and three Bulwarks attacking from above and below. Try rolling to present a stronger side. |
 | Dead Six | A Titan and Interceptor draw your attention forward while a second Titan and two Bulwarks close from behind. Watch aft during the opening exchange. |
+| Last Signal | Save Orison from a Regent, two Interceptors and two Bulwarks. The relay loses integrity at a steady rate until every attacker is gone. |
 
-Choose **Run automated trials** to compare fits under the same conditions. The pilot holds position at balanced power, tracks the nearest contact until it falls and fires within 7° of the lead point. It adds guided torpedoes against targets with at least 75 hull points. Each simulation runs at 60 steps per second for up to 60 seconds. Compare time, hull remaining, energy spent and reserve used. Change one feature at a time and run all three again.
+**Last Signal.** Your last hit must land **before 18 seconds**. Docking is offline. Start at zero thrust, hold **X** to track and **Space** to fire, and add **M** for torpedoes. The ship selects a new target after each kill. Orison warns you with five seconds left. If even one attacker remains at the deadline, the relay falls and the trial ends in defeat.
 
-Each kill earns 100 points. A clear adds 1,000 points, five per remaining hull point and ten per unused second, then deducts one per energy spent. A defeat or timeout earns only kill points. The game uses unrounded readings, rounds each exercise score to a whole point and adds the three scores. **Design leaderboard** keeps the best twelve automated results in this browser. Choose **Load** beside a result to inspect that exact design. Imported blueprints must fly these trials locally to earn a place.
+### Compare two designs
+
+1. **A** is your draft. **B** starts as the stock version of that hull. Choose **Pin draft as B** before editing A to measure a single change. **Change B** offers fleet presets, saved blueprints, incoming challenges and designs from either leaderboard. **Load B** copies B into your draft.
+2. **Run comparison** sends the same automated pilot through all four trials in each ship. The pilot holds position at balanced power, tracks the nearest contact until it falls and fires within 7° of the lead point. It adds torpedoes against targets with at least 75 hull points.
+3. Open a result to see which face took the **First breach** and when damage first reached the hull. Compare damage blocked and hull lost on each face, reserve used, energy spent and time. Last Signal also shows Orison's remaining integrity and rescue time on a successful run.
+
+Each kill earns 100 points. A clear adds 1,000 points, five per remaining hull point and ten per unused second on the 60-second scoring clock, then deducts one per energy spent. Last Signal uses that same scoring clock but requires rescue before 18 seconds. A defeat or timeout earns only kill points. The game rounds each trial score to a whole point and adds all four.
+
+Only **A** competes for the top twelve places on this browser's **Design leaderboard**. Earlier three-trial scores stay on a separate board. Choose **Load** beside an older design and **Run comparison** to qualify it for the new board. Neither automated comparisons nor test flights change your campaign.
 
 ## Reading the cockpit
 

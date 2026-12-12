@@ -97,3 +97,17 @@ All five implementation phases are integrated in the local build. Version 1.0.0 
 
 - Each of the four credit shots now runs four seconds. The director credit, full camera paths and all four musical cues remain.
 - All 80 tests passed, including checks of the 4, 8 and 12 second cuts and the 16 second stop at simulated 30, 60, 120 and 144 Hz. The build passed all 89 static reference checks. A 44.1 kHz offline stereo render confirmed audio in every shot without clipping. The OpenAI Browser plugin timed out opening the preview, leaving visual playback unverified.
+
+## Shipyard comparisons and Last Signal · 12 December 2026 · v1.2.0
+
+- Outfit suggests modules for the free space in a hull. The suggestion accounts for the ship's role, equipment already installed, cooling and energy needs. It shows the changes to performance and return energy before applying them. One Undo reverses the whole addition.
+- Trials compares draft A against its stock hull, a pinned copy, a saved blueprint, a ranked fit or an incoming challenge. The pilot, formations and scoring rules are the same for both ships. Each result includes time and direction of the first hull loss, damage blocked and hull lost by face, reserve use, hull, energy and kills. The original three encounters keep their existing scoring. Manual test flights stay unranked.
+- Last Signal is a fourth deterministic deployment. Five ships besiege Orison for 18 seconds. The countdown follows simulation time. The last shot must land before the deadline. The besieged station remains solid with docking disabled. A five-second warning, relay integrity, rescue time and distinct failure messages make the outcome visible.
+- Challenge links encode a validated DB1 design in the fragment. Opening a link supplies a comparison ship without writing to storage. Only draft A can qualify for the four-trial local board. The original three-trial board remains available for loading and retesting ships. No online account or shared leaderboard is involved.
+- Campaign damage, saves, loadouts and the 16-second credits are unchanged. The Shipyard shows the existing charge and damage rules in more detail. The trial data will allow further balance decisions after human playtesting.
+
+### Verification and remaining work
+
+- All 104 automated tests passed locally, including 240 deterministic campaigns. The suite covers the rescue deadline, last-frame victory, timeout with a surviving pilot, blocked docking, first breach, both debriefs, undo, sharing, separate boards and byte-for-byte return to a docked campaign. The production build passed all 89 static reference checks.
+- The benchmark pilot relieved Orison in 13.0 seconds with Kestrel, 13.8 with Vigil and 11.9 with Solstice. In the four trials the example Breakwater scored 7,889 against Kestrel's 6,019. A sample of 120 two-ship comparisons in Node after warmup averaged 7.08 ms per comparison with a 95th percentile of 7.90 ms. These timings measure simulation work only.
+- In-memory Node checks exercised the generated HTML and command handlers for both the original campaign flow and the new fit, pin, compare, share, load, rescue and debrief flow. The OpenAI Browser plugin timed out on the preview despite passing local connection diagnostics. Rendered layout, live clipboard behavior, browser performance and manual flight still require browser verification.

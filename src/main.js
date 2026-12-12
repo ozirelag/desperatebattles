@@ -1,6 +1,8 @@
 import './style.css'
 import './ui/credits.css'
 import './ui/shipyard.css'
+import './ui/fittingAdvice.css'
+import './ui/trials.css'
 import { Game } from './core/Game.js'
 
 const canvas = document.querySelector('#space')
@@ -11,7 +13,7 @@ if (canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-perfor
     const game = new Game()
     const params = new URLSearchParams(location.search)
     if (params.get('credits') === '1') game.activate('credits')
-    else if (params.get('shipyard') === '1') game.activate('shipyard')
+    else if (params.get('shipyard') === '1') game.openYard(location.hash)
   }
 } else {
   document.querySelector('main').innerHTML =

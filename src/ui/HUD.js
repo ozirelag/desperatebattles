@@ -112,7 +112,7 @@ function contacts(ctx, sim, w, h, focal, rear) {
         const aligned =
           dir.z / d < -Math.cos(35 * MathUtils.DEG2RAD) &&
           forward.dot(dir) / d > Math.cos(18 * MathUtils.DEG2RAD)
-        const close = d < station.radius + 160
+        const close = !sim.rescue && d < station.radius + 160
         const slow = p.vel.length() <= travel.dockingSpeed
         const dock = close ? (!aligned ? 'ALIGN' : !slow ? 'BRAKE' : 'ALIGNED') : ''
         corners(ctx, x, y, size, close && (!slow || !aligned) ? amber : col)

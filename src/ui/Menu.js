@@ -63,7 +63,7 @@ export function home(resume, muted, design = stock, stored = true) {
         .join('')}</nav>
     </div>
     <div class="shipLabel"><span>${hull.call}</span> &nbsp;/&nbsp; ${esc(design.name)} <div>${hull.label}</div>${stored ? '' : '<small class="amber">Storage unavailable · session only</small>'}</div>
-    <footer><div><kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp;&nbsp; <kbd>Enter</kbd> Select</div><div class="status"><i></i>System online <b></b> v1.1.2</div></footer>
+    <footer><div><kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp;&nbsp; <kbd>Enter</kbd> Select</div><div class="status"><i></i>System online <b></b> v1.2.0</div></footer>
   </div>`
 }
 export function briefing(mode, diff, seed, hasSave, keys, design = stock, stored = true) {
@@ -92,13 +92,30 @@ export function results(sim, trial = false) {
   const r = sim.report(),
     st = sim.stats,
     won = sim.result === 'victory'
+  const elapsed = sim.time.toFixed(sim.rescue ? 2 : 1) + 's'
+  let title = won ? 'Mission complete' : 'Mission failed'
+  if (sim.rescue)
+    title =
+      sim.current.station.hp <= 0 ? sim.rescue.name + ' lost' : won ? sim.rescue.name + ' saved' : 'Ship lost'
   return panel(
-    won ? 'Mission complete' : 'Mission failed',
+    esc(title),
     `
     <h3>${esc(sim.design.name)} / ${hulls[sim.design.hull].label}</h3>
-    <h3>${trial ? 'Unranked test flight' : esc(r.rank)} &nbsp; / &nbsp; ${r.score} pts</h3>
+    <h3>${trial ? 'Unranked test flight' : esc(r.rank) + ' &nbsp; / &nbsp; ' + r.score + ' pts'}</h3>
     ${Object.entries({
-      'Mission duration': duration(sim.time),
+      ...(sim.rescue
+        ? {
+            [won ? 'Time to relief' : 'Time flown']: elapsed + ' / ' + sim.rescue.deadline + 's',
+            'Relay integrity': Math.ceil(sim.current.station.hp) + '%',
+          }
+        : { 'Mission duration': trial ? elapsed : duration(sim.time) }),
+      ...(trial
+        ? {
+            'First breach': st.firstBreach
+              ? faceNames[st.firstBreach.face] + ' · ' + st.firstBreach.time.toFixed(1) + 's'
+              : 'None',
+          }
+        : {}),
       'Ships destroyed': st.kills,
       'Fleets defeated': st.fleets,
       ...(sim.mode === 'campaign'

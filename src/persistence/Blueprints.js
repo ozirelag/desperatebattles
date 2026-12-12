@@ -63,9 +63,38 @@ export function decodeShip(text) {
   }
 }
 
-// Scores are local. A shared design always runs through this device's pilot.
-export function rankings() {
-  const saved = read('trialScores1')
+// Keep the current Pages subpath, but share only the blueprint. The URL
+// fragment stays client-side even when the recipient opens the link.
+export function challengeUrl(design, href) {
+  const url = new URL(href)
+  if (url.protocol !== 'https:' && url.protocol !== 'http:')
+    throw Error('Open the hosted game to share a link.')
+  url.username = ''
+  url.password = ''
+  url.search = '?shipyard=1'
+  url.hash = 'challenge=' + encodeShip(design)
+  return url.href
+}
+
+export function decodeChallenge(hash) {
+  if (!/(?:^#|&)challenge(?:=|&|$)/.test(hash)) return null
+  try {
+    const prefix = '#challenge='
+    if (!hash.startsWith(prefix)) throw Error()
+    const payload = hash.slice(prefix.length)
+    const design = decodeShip(payload)
+    if (encodeShip(design) !== payload) throw Error()
+    return design
+  } catch {
+    throw Error('Invalid challenge link. Ask the sender for a fresh link or a DB1 blueprint code.')
+  }
+}
+
+// Three-trial and four-trial totals cannot be compared. Keep earlier designs
+// available to rerun without migrating their scores onto the new board.
+const boardKey = 'trialScores2'
+function readBoard(key) {
+  const saved = read(key)
   if (!Array.isArray(saved)) return []
   return saved.slice(0, 12).flatMap((r) => {
     try {
@@ -76,10 +105,17 @@ export function rankings() {
     }
   })
 }
+
+export function legacyRankings() {
+  return readBoard('trialScores1')
+}
+export function rankings() {
+  return readBoard(boardKey)
+}
 export function rankDesign(raw, results) {
   const design = normalizeDesign(raw)
   const score = results.reduce((n, r) => n + r.score, 0)
   const rows = rankings().filter((row) => encodeShip(row.design) !== encodeShip(design))
   rows.push({ design, score })
-  return store('trialScores1', rows.sort((a, b) => b.score - a.score).slice(0, 12))
+  return store(boardKey, rows.sort((a, b) => b.score - a.score).slice(0, 12))
 }

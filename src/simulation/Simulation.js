@@ -14,6 +14,24 @@ const vectors = new Set(['pos', 'vel', 'contact', 'hitDir', 'dir'])
 const shieldStats = () => ({ absorbed: Array(6).fill(0), leaks: Array(6).fill(0), reserveSpent: 0 })
 const validAmount = (n) => Number.isFinite(n) && n >= 0
 
+// Last Signal has a fixed siege clock. Evaluate it before combat so a
+// projectile arriving on the deadline cannot rescue a destroyed relay.
+function advanceRescue(s, dt) {
+  const { deadline, name } = s.rescue
+  const station = s.current.station
+  if (deadline - s.time < 1e-9) s.time = deadline
+  station.hp = Math.min(station.hp, (deadline - s.time) * station.drain)
+  if (station.hp === 0) {
+    station.threat = station.siege = false
+    station.drain = 0
+    s.stats.lost++
+    s.emit('explosion', name + ' lost', station.pos)
+    s.result = 'defeat'
+    s.emit(s.result)
+  } else if (s.time >= deadline - 5 && s.time - dt < deadline - 5)
+    s.emit('warning', name + ' · five seconds remaining')
+}
+
 // Rebuild derived characteristics and the scalar shield accessor without
 // generating a new galaxy, rolling any dice or recharging a damaged ship.
 function restorePlayer(data) {
@@ -208,6 +226,7 @@ export class Simulation {
         throttle(p, arg)
         break
       case 'dock':
+        if (this.rescue) return this.emit('warning', 'Rescue in progress · docking offline')
         toggleDock(this)
         break
       case 'repair':
@@ -232,6 +251,10 @@ export class Simulation {
   step(dt, input = {}) {
     if (this.result) return
     this.time += dt
+    if (this.rescue) {
+      advanceRescue(this, dt)
+      if (this.result) return
+    }
     strategy(this, dt)
     systems(this, dt, input)
     if (this.jump) jump(this, dt, input)
@@ -244,6 +267,11 @@ export class Simulation {
     combat(this, dt, input)
     if (this.player.hull <= 0 || this.stats.lost >= 5) this.result = 'defeat'
     else if (!this.galaxy.fleets.length && (this.mode !== 'training' || this.docked)) this.result = 'victory'
+    if (this.rescue && this.result === 'victory') {
+      this.station.threat = this.station.siege = false
+      this.station.drain = 0
+      this.emit('radio', this.rescue.name + ' saved · siege lifted')
+    }
     if (this.result) this.emit(this.result)
   }
 

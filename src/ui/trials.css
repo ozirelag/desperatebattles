@@ -1,0 +1,129 @@
+.yard .trial-choices,
+.yard .test-pair,
+.yard .test-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 0.65em;
+}
+.yard .trial-choices button {
+  padding: 0.7em 0.4em;
+  white-space: normal;
+}
+.yard .trial-choices .on {
+  background: #15384b;
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.yard .test-pair > div {
+  padding: 0.8em;
+  background: linear-gradient(120deg, #102a3a, #091724);
+  border-top: 2px solid var(--blue);
+  overflow-wrap: anywhere;
+}
+.yard .test-pair > div + div {
+  background: linear-gradient(120deg, #30231e, #16161b);
+  border-color: var(--orange);
+}
+.yard .test-pair strong {
+  display: block;
+  color: white;
+  font-size: 1.22em;
+  margin: 0.3em 0;
+}
+.yard .test-pair span {
+  color: var(--silver);
+  font-size: 0.94em;
+}
+.yard .test-actions {
+  grid-template-columns: 1.4fr 1fr 0.9fr;
+}
+.yard .test-actions button {
+  white-space: normal;
+  padding: 0.5em 0.25em;
+}
+.yard .compare-stats {
+  margin-top: 0.8em;
+}
+.yard .compare-stats summary {
+  cursor: pointer;
+  color: var(--blue);
+  padding: 0.45em 0;
+}
+.yard .compare-designs .yard-run {
+  margin-top: 0;
+}
+.yard .share-draft {
+  margin-top: 0.55em;
+  width: 100%;
+}
+.yard #challenge-url {
+  width: 100%;
+  margin-top: 0.4em;
+  user-select: text;
+  font: 500 12px var(--mono);
+}
+.yard .bench-results .load-bar {
+  margin-bottom: 0.55em;
+}
+.yard .test-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1.25fr repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.42em 0.5em;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: #c7d7e9;
+  white-space: normal;
+}
+.yard button.test-row {
+  background: #0c1d2d;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: white;
+  font-size: 1em;
+  padding-block: 0.7em;
+}
+.yard button.test-row[aria-expanded='true'] {
+  background: #1a3445;
+}
+.yard .test-row b {
+  font: 500 clamp(11px, 0.87vw, 16px)/1.45 var(--mono);
+  text-align: right;
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+.yard .test-row b:last-child {
+  color: #ffae7a;
+}
+.yard .test-detail small {
+  margin: 0.9em 0.6em 0.35em;
+}
+.yard .test-detail {
+  background: #040d17;
+}
+.yard .test-detail .test-row {
+  font-size: 0.92em;
+}
+#lesson.rescue {
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+#lesson.rescue.urgent {
+  border-color: #ff7939;
+  color: #ffb78c;
+  background: #281413ec;
+}
+@media (max-width: 480px) {
+  .yard .test-pair > div {
+    padding: 0.6em;
+  }
+  .yard .test-row {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}

@@ -40,14 +40,42 @@ const scenarios = [
       ['Titan', 0, 110, 350],
     ],
   },
+  {
+    name: 'Last Signal',
+    description: 'Clear the siege before Orison goes dark. Docking is offline.',
+    rescue: { name: 'Orison', deadline: 18 },
+    ships: [
+      ['Regent', 15, 18, -460],
+      ['Interceptor', -530, 55, -365],
+      ['Bulwark', 530, -75, -375],
+      ['Interceptor', 720, -125, 90],
+      ['Bulwark', -620, 55, 425],
+    ],
+  },
 ]
 
-export const challenges = scenarios.map(({ name, description }) => ({ name, description }))
+export const challenges = scenarios.map(({ name, description, rescue }) => ({
+  name,
+  description: rescue ? `${rescue.deadline} s · ${description}` : description,
+}))
 
 export function makeTrial(design, index) {
   if (!Number.isInteger(index) || !scenarios[index]) throw RangeError('Unknown trial')
-  const { name, ships } = scenarios[index]
+  const { name, ships, rescue } = scenarios[index]
   const s = new Simulation({ mode: 'skirmish', seed: 'TRIAL-1-' + name, difficulty: 3, design })
+  s.stats.firstBreach = null
+  if (rescue) {
+    s.rescue = { ...rescue }
+    s.current.station = {
+      name: rescue.name,
+      pos: new Vector3(190, 105, -930),
+      radius: 140,
+      threat: true,
+      siege: true,
+      hp: 100,
+      drain: 100 / rescue.deadline,
+    }
+  }
   const fleet = s.galaxy.fleets[0]
   fleet.ships = ships.map(([type], i) => ({ type, hp: craft[type].hp, id: i + 1 }))
   s.enemies.length = 0
@@ -83,18 +111,31 @@ function benchmark(s, index) {
     s.step(1 / hz, input)
     s.events.length = 0
   }
-  const { kills, energy, reserveSpent } = s.stats
+  const { kills, energy, reserveSpent, absorbed, leaks, firstBreach } = s.stats
   const won = s.result === 'victory'
   const bonus = won ? 1000 + 5 * s.player.hull + 10 * (seconds - s.time) - energy : 0
+  // A last-frame clear must never round up to the relay's failure time.
+  const precision = won && s.rescue && s.time >= s.rescue.deadline - 0.05 ? 100 : 10
+  const time = Math.round(s.time * precision) / precision
   return {
     name: challenges[index].name,
     score: Math.max(0, Math.round(kills * 100 + bonus)),
     won,
-    time: Math.round(s.time * 10) / 10,
+    time,
     hull: Math.round(s.player.hull),
     energy: Math.round(energy),
     reserveSpent: Math.round(reserveSpent),
     kills,
+    absorbed,
+    leaks,
+    firstBreach,
+    ...(s.rescue
+      ? {
+          deadline: s.rescue.deadline,
+          relayHp: Math.ceil(s.current.station.hp),
+          reliefTime: won ? time : null,
+        }
+      : {}),
   }
 }
 
