@@ -56,6 +56,7 @@ export function guide(page, settings) {
       .join('')}
     <h3>08 / Standard gamepad</h3>
     <p>Right stick aims. Left stick sets throttle and strafe. Shoulders roll. Hold left trigger to track, right trigger to fire the beam. A cycles targets, B docks, X launches a photon torpedo and Y opens the map. Press the right stick to brake. Press the left stick to boost or hold it while moving vertically for lift. Keyboard ${esc(keyCap(settings.keys.shield))} toggles shields. D-pad up jumps, down opens engineering, left looks aft, right selects nearest. Start pauses.</p>
+    <p>Connect a controller, focus the game and press/release a button. Use Settings → Controllers for custom layouts or multiple devices. Center mapped controls before flight. Support depends on the browser and OS.</p>
     ${button('back', 'Close manual')}`
   )
 }

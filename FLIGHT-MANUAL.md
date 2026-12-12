@@ -126,6 +126,10 @@ Connect a controller with the browser's standard mapping and press a button to w
 
 Navigate menus with the D-pad and select with **A**. **B** returns. In the map, move between sectors with the D-pad and jump with **A**. To toggle shields, open Engineering with D-pad down and select the shield control with **A**. Adjust stick dead zone and vertical inversion in **Settings → Flight**.
 
+### Custom controllers and multiple devices
+
+Connect USB or Bluetooth controllers, focus the game and press/release a button. A browser-standard DualShock 4 uses Cross/Circle/Square/Triangle in place of A/B/X/Y. For nonstandard layouts, use **Settings → Controllers** to inspect and assign each device's axes and buttons. Standard layouts can also be overridden explicitly. Center mapped axes and release buttons before flying. Use a centered control for relative thrust adjustment; absolute throttle levers are not supported in this version. Device availability depends on the browser and OS. Adjust the dead zone in **Settings → Flight**.
+
 ## Shipyard
 
 Open **Shipyard** and choose a hull. Each comes fully equipped. Switching hulls loads that hull's preset, including its name, paint, modules and shield layout. **Reset hull** restores the current preset. **Undo** steps back through changes. Drag the model or focus it and use the arrows to inspect your ship. **Center** resets the view. When the preview has focus, **Home** centers it and **Space** toggles rotation.

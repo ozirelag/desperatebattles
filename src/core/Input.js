@@ -1,3 +1,6 @@
+import { Controllers, readControllers } from './Controllers.js'
+import { renderControllerSettings } from '../ui/ControllerSettings.js'
+
 export const bindings = {
   pitchUp: 'ArrowUp',
   pitchDown: 'ArrowDown',
@@ -57,7 +60,7 @@ export class Input {
   constructor(game) {
     this.game = game
     this.held = new Set()
-    this.prevButtons = []
+    this.controllers = new Controllers()
     this.clear()
     const surface = document.querySelector('#space')
     window.addEventListener('keydown', (e) => {
@@ -76,7 +79,12 @@ export class Input {
       this.clear()
       game.pause()
     })
-    window.addEventListener('pagehide', () => game.save())
+    window.addEventListener('pagehide', () => {
+      this.clear()
+      game.save()
+    })
+    window.addEventListener('gamepaddisconnected', (e) => this.controllers.forget(e.gamepad.index))
+    window.addEventListener('gamepadconnected', (e) => this.controllers.forget(e.gamepad.index))
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.clear()
@@ -145,6 +153,7 @@ export class Input {
     if (action === 'special') this.seek = true
   }
   clear() {
+    this.controllers?.reset()
     this.game?.touch?.clear()
     this.pulse = this.seek = false
     this.held.clear()
@@ -152,47 +161,31 @@ export class Input {
     this.mx = this.my = 0
   }
   gamepad() {
-    let pad
-    try {
-      pad = Array.from(navigator.getGamepads?.() || []).find((p) => p?.mapping === 'standard')
-    } catch {
-      // Embedded sites can deny the Gamepad permission. Keyboard flight remains available.
-      this.pad = null
+    const controllers = this.controllers
+    if (document.hidden || !document.hasFocus()) {
+      controllers.reset()
       return
     }
-    this.pad = document.hidden || !document.hasFocus() ? null : pad
-    if (!this.pad) {
-      this.prevButtons = []
+    const { pads, status } = readControllers()
+    const config = document.querySelector('#controller-config')
+    if (config) {
+      controllers.reset()
+      renderControllerSettings(config, pads, status, this.game)
       return
     }
-    pad.buttons.forEach((b, i) => {
-      if (b.pressed && !this.prevButtons[i]) {
-        const a = this.game.inFlight
-          ? {
-              0: 'cycle',
-              1: 'dock',
-              3: 'map',
-              8: 'scanner',
-              9: 'pause',
-              12: 'jump',
-              13: 'engineering',
-              14: 'rear',
-              15: 'nearest',
-            }
-          : { 0: 'confirm', 1: 'back', 3: 'back', 9: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' }
-        if (a[i]) this.game.padAction(a[i])
-      }
-      this.prevButtons[i] = b.pressed
-    })
+    const actions = controllers.poll(pads, this.game.settings, this.game.inFlight)
+    // Commands can synchronously change screens, views, or reset input.
+    const { screen, view } = this.game
+    const devices = controllers.devices
+    for (const action of actions) {
+      this.game.padAction(action)
+      if (this.game.screen !== screen || this.game.view !== view || controllers.devices !== devices) break
+    }
   }
   sample() {
     const s = this.game.settings,
       held = (k) => Number(this.held.has(s.keys[k]))
-    const axis = (i) => {
-      const x = this.pad?.axes[i] || 0
-      return Math.sign(x) * Math.max(0, (Math.abs(x) - s.deadzone) / (1 - s.deadzone))
-    }
-    const down = (i) => this.pad?.buttons[i]?.pressed || false
+    const c = this.controllers?.control ?? {}
     const x = clamp(this.mx * s.sensitivity * 0.105),
       y = clamp(this.my * s.sensitivity * 0.105)
     this.mx = (this.mx - x / (s.sensitivity * 0.105)) * 0.82
@@ -201,19 +194,19 @@ export class Input {
     const t = this.game.touch?.enabled ? this.game.touch.state.sample() : null
     this.pulse = this.seek = false
     return {
-      yaw: clamp(held('yawRight') - held('yawLeft') + axis(2) + x + (t?.yaw || 0)),
+      yaw: clamp(held('yawRight') - held('yawLeft') + (c.yaw || 0) + x + (t?.yaw || 0)),
       pitch: clamp(
-        held('pitchUp') - held('pitchDown') - (axis(3) + y - (t?.pitch || 0)) * (s.invert ? -1 : 1)
+        held('pitchUp') - held('pitchDown') + ((c.pitch || 0) - y + (t?.pitch || 0)) * (s.invert ? -1 : 1)
       ),
-      roll: clamp(held('rollRight') - held('rollLeft') + Number(down(5)) - Number(down(4)) + (t?.roll || 0)),
-      lift: clamp(held('rise') - held('sink') - axis(1) * (down(10) ? 1 : 0) + (t?.lift || 0)),
-      thrust: clamp(held('accelerate') - held('reverse') - axis(1) * (down(10) ? 0 : 1)),
-      strafe: clamp(held('right') - held('left') + axis(0) + (t?.strafe || 0)),
-      fire: !!t?.fire || pulse || !!held('fire') || this.fire || down(7),
-      special: !!t?.special || seek || !!held('special') || this.special || down(2),
-      track: !!t?.track || !!held('track') || down(6),
-      boost: !!t?.boost || !!held('boost') || (down(10) && axis(1) === 0),
-      brake: !!t?.brake || !!held('brake') || down(11),
+      roll: clamp(held('rollRight') - held('rollLeft') + (c.roll || 0) + (t?.roll || 0)),
+      lift: clamp(held('rise') - held('sink') + (c.lift || 0) + (t?.lift || 0)),
+      thrust: clamp(held('accelerate') - held('reverse') + (c.thrust || 0)),
+      strafe: clamp(held('right') - held('left') + (c.strafe || 0) + (t?.strafe || 0)),
+      fire: !!t?.fire || pulse || !!held('fire') || this.fire || !!c.fire,
+      special: !!t?.special || seek || !!held('special') || this.special || !!c.special,
+      track: !!t?.track || !!held('track') || !!c.track,
+      boost: !!t?.boost || !!held('boost') || !!c.boost,
+      brake: !!t?.brake || !!held('brake') || !!c.brake,
       advanced: s.advanced,
       freeSpin: s.freeSpin,
     }

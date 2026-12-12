@@ -20,6 +20,9 @@ export function settingsPanel(s, tab = 'Flight') {
       flag('freeSpin', 'Free rotation · coast after turning') +
       '<small>In Newtonian flight, cut thrust to coast. Turn to aim without changing course. Brake applies counterthrust and stops rotation.</small>' +
       flag('minimal', 'Minimal HUD'),
+    Controllers:
+      '<small>Connect a USB or Bluetooth controller, then press a button. Standard gamepads use the existing layout. For other devices assign axes and buttons below, using the live readings. Thrust is relative, not an absolute throttle position. Return all mapped controls to neutral before flight.</small>' +
+      '<div id="controller-config"></div>',
     Video:
       select('quality', 'Resolution', {
         low: 'Low · 70%',

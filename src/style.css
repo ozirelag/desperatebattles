@@ -393,6 +393,21 @@ input[type='range'] {
   letter-spacing: 0.025em;
   padding: 0.72em;
 }
+#controller-config fieldset {
+  min-width: 0;
+  margin: 1em 0;
+  padding: 0.65em;
+  border: 1px solid #345265;
+  overflow-wrap: anywhere;
+}
+#controller-config legend {
+  max-width: 100%;
+  color: var(--cyan);
+}
+#controller-config summary {
+  cursor: pointer;
+  padding-block: 0.5em;
+}
 button.primary {
   color: #170e07;
   background: var(--orange);
