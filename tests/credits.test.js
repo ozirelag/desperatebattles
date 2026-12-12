@@ -17,7 +17,7 @@ test('the opening frame gives the exact director credit, with contact and licens
     assert.ok(html.includes('data-id="' + id + '"'))
 })
 
-test('four 5.5-second shots stay in sync through skips, pauses, replay and reduced motion', () => {
+test('four 4-second shots stay in sync through skips, pauses, replay and reduced motion', () => {
   const credits = new Credits()
   const music = new Sound({})
   const notes = []
@@ -35,18 +35,18 @@ test('four 5.5-second shots stay in sync through skips, pauses, replay and reduc
     music.music(cue, credits.time)
     const beats = index < 2 ? 16 : 32
     const beat = music.nextBeat - (credits.time + 0.015)
-    assert.ok(Math.abs(beat * beats - 5.5) < 1e-9)
+    assert.ok(Math.abs(beat * beats - 4) < 1e-9)
     assert.ok(notes.length >= 5 && notes.flat().every((n) => Number.isFinite(n) && n > 0))
     notes.length = 0
-    credits.advance(2.75)
+    credits.advance(2)
     game.key('Space', {})
     credits.advance(9)
-    assert.equal(credits.time, index * 5.5 + 2.75)
+    assert.equal(credits.time, index * 4 + 2)
     assert.equal(credits.progress, 0.5)
     game.activate('toggle-credit')
-    credits.advance(2.75)
+    credits.advance(2)
   }
-  assert.equal(credits.time, 22)
+  assert.equal(credits.time, 16)
   assert.equal(credits.end, true)
   assert.equal(credits.paused, true)
   assert.equal(credits.progress, 1)
@@ -54,11 +54,11 @@ test('four 5.5-second shots stay in sync through skips, pauses, replay and reduc
   assert.equal(credits.time, 0)
   game.key('ArrowLeft', {})
   assert.equal(credits.chapter, 3)
-  assert.equal(credits.time, 16.5)
+  assert.equal(credits.time, 12)
   game.key('ArrowRight', {})
   assert.equal(credits.chapter, 0)
-  credits.advance(44)
-  assert.equal(credits.time, 22)
+  credits.advance(32)
+  assert.equal(credits.time, 16)
   assert.equal(credits.end, true)
   const still = new Credits(true)
   still.advance(20)
@@ -67,15 +67,15 @@ test('four 5.5-second shots stay in sync through skips, pauses, replay and reduc
   assert.equal(still.chapter, 1)
 })
 
-test('each shot cuts on the intended frame and playback stops after 22 seconds', () => {
+test('each shot cuts on the intended frame and playback stops after 16 seconds', () => {
   for (const fps of [30, 60, 120, 144]) {
     const credits = new Credits()
-    for (let frame = 0; frame < fps * 22; frame++) {
-      assert.equal(credits.chapter, Math.floor(frame / (fps * 5.5)))
+    for (let frame = 0; frame < fps * 16; frame++) {
+      assert.equal(credits.chapter, Math.floor(frame / (fps * 4)))
       assert.equal(credits.end, false)
       credits.advance(1 / fps)
     }
-    assert.equal(credits.time, 22)
+    assert.equal(credits.time, 16)
     assert.equal(credits.paused, true)
   }
 })

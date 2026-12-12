@@ -92,3 +92,8 @@ All five implementation phases are integrated in the local build. Version 1.0.0 
 - Cut the sequence from 44 to 22 seconds. All four shots and the opening director credit remain. Each shot runs 5.5 seconds. The music follows the same timing and each camera move and shader effect still reaches the end of its animation.
 - Fixed a one-frame rounding delay at shot boundaries. Tests cover all cuts and the final stop at simulated 30, 60, 120 and 144 Hz, along with cue lengths, pause, replay, skipping and reduced motion.
 - All 80 Node tests passed. The production build passed 89 reference checks. A 22-second offline stereo render produced sound in each shot with no clipping. The OpenAI Browser plugin timed out opening the production preview, so visual playback remains unverified.
+
+## 16-second credits · 12 December 2026 · v1.1.2
+
+- Each of the four credit shots now runs four seconds. The director credit, full camera paths and all four musical cues remain.
+- All 80 tests passed, including checks of the 4, 8 and 12 second cuts and the 16 second stop at simulated 30, 60, 120 and 144 Hz. The build passed all 89 static reference checks. A 44.1 kHz offline stereo render confirmed audio in every shot without clipping. The OpenAI Browser plugin timed out opening the preview, leaving visual playback unverified.
