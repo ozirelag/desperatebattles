@@ -16,7 +16,7 @@
   display: flex;
   align-items: stretch;
   height: 100%;
-  gap: clamp(24px, 3.2vw, 80px);
+  gap: clamp(22px, 2.4vw, 68px);
 }
 #menu a {
   position: relative;
@@ -268,12 +268,12 @@
   border-top: 1px solid var(--line);
 }
 .mission h2,
-.finale h2 {
+.rescue h2 {
   transform: skew(-8deg);
   transform-origin: left bottom;
 }
 .mission p,
-.finale p {
+.rescue p {
   font-size: clamp(18px, 1.42vw, 26px);
   line-height: 1.5;
   color: #c0d1df;
@@ -353,18 +353,19 @@
   min-height: 60vh;
   background: #070d16;
 }
-.finale {
+.rescue {
   min-height: min(42vw, 1050px);
   display: flex;
   flex-direction: column;
   align-items: start;
   justify-content: center;
-  padding: 7vw 0 7vw 46%;
+  padding: 6vw var(--gutter) 6vw 49%;
   background:
     linear-gradient(#03081147, transparent 26%, transparent 74%, #030811b5),
-    url('/media/halcyon.webp') center/cover;
+    linear-gradient(90deg, transparent 33%, #03081175 52%, #03081118),
+    url('/media/halcyon.webp') 27% center/cover;
 }
-.finale p {
+.rescue p {
   margin: 1em 0 1.65em;
   color: #e3eff8;
   text-shadow: 0 1px 8px #030811;
@@ -424,7 +425,7 @@ body:has(dialog[open]) {
       linear-gradient(90deg, #020710 0%, #03081290 27%, transparent 62%);
   }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1190px) {
   #menu-toggle {
     display: grid;
     place-items: center;
@@ -518,7 +519,7 @@ body:has(dialog[open]) {
     flex-direction: column;
     gap: 6px;
   }
-  .finale {
+  .rescue {
     padding: 62vw var(--gutter) 72px;
     background:
       linear-gradient(0deg, #040912 28%, transparent 72%),

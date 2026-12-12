@@ -1,0 +1,7 @@
+# Shipyard key art
+
+Generated for Desperate Battles with the built-in OpenAI image generation tool. The visual reference was the existing Kestrel cover at `public/media/cover.jpg`. The original is `artwork/shipyard.png`, and the website uses `public/media/shipyard.webp` (cwebp quality 86, method 6).
+
+## Prompt
+
+Create a new original cinematic game illustration, ultra-wide landscape 2.5:1 banner. Reference image is the game's Kestrel spacecraft and color palette. Show this white, graphite and burnt-orange sleek interceptor at rest inside a gigantic orbital maintenance hangar, with a long pointed nose pointing toward the left, warm amber canopy and two swept wings. Seen from just below the nose in three-quarter view. A maintenance gantry with mechanical arms extends from the upper right toward a wing, a tiny shower of orange welding sparks beneath it, subtle cold blue beams through haze, blue-lit scaffolding, white rim lights, wet metallic reflections on the dark deck. Highly detailed, tactile, sophisticated AAA science fiction painted key art. Strong silhouette and contrast. Composition is essential. Keep the entire craft and all the main detail in the RIGHT 55% of the wide frame, its nose near the center, engines and service machinery on the right. Keep the LEFT 45% quiet, very dark navy hangar shadow, as negative space for a future HTML headline. Avoid text, typography, signage, watermarks, graphic overlays, screen widgets, people, and explosions. Image only.

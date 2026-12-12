@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { decodeChallenge } from '../src/persistence/Blueprints.js'
+import { challenges } from '../src/simulation/Trials.js'
 
 const root = new URL('https://sdruckerfig.github.io/desperatebattles/')
 const contents = new Map()
@@ -17,14 +19,31 @@ function collect(dir) {
 collect('')
 
 let checks = 0
+const trialLinks = new Set()
+let challenge
 function check(from, reference) {
-  const resolved = new URL(reference, new URL(from, root))
+  const resolved = new URL(reference.replaceAll('&amp;', '&'), new URL(from, root))
   if (resolved.origin !== root.origin) return
   assert.ok(resolved.pathname.startsWith(root.pathname), reference + ' leaves the Pages project')
   let file = resolved.pathname.slice(root.pathname.length)
   if (!file || file.endsWith('/')) file += 'index.html'
   assert.ok(statSync(join('dist', file)).isFile(), from + ' references missing file ' + reference)
-  if (resolved.hash)
+  // The game reads a blueprint from the fragment. Normal anchors must
+  // still match a real element in their destination document.
+  if (file === 'play/index.html' && resolved.searchParams.has('trial')) {
+    assert.equal(resolved.searchParams.get('shipyard'), '1')
+    const id = resolved.searchParams.get('trial')
+    assert.ok(
+      challenges.some((trial) => trial.id === id),
+      'Unknown trial ' + id
+    )
+    if (from === 'index.html') trialLinks.add(id)
+  }
+  if (file === 'play/index.html' && resolved.hash.startsWith('#challenge=')) {
+    assert.equal(resolved.searchParams.get('shipyard'), '1')
+    const design = decodeChallenge(resolved.hash)
+    if (from === 'index.html') challenge = design
+  } else if (resolved.hash)
     assert.ok(
       contents.get(file).includes('id="' + resolved.hash.slice(1) + '"'),
       from + ' links to missing ' + resolved.hash
@@ -35,6 +54,8 @@ for (const [file, text] of contents) {
   const pattern = file.endsWith('html') ? /(?:href|src)="([^"]+)"/g : /url\(["']?([^"')]+)["']?\)/g
   for (const match of text.matchAll(pattern)) check(file, match[1])
 }
+assert.deepEqual(trialLinks, new Set(challenges.map((trial) => trial.id)))
+assert.equal(challenge?.name, 'Breakwater')
 for (const file of [
   'play/?shipyard=1',
   'play/?credits=1',

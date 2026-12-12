@@ -7,12 +7,12 @@
     <meta name="theme-color" content="#040911" />
     <meta
       name="description"
-      content="One ship. Five outposts. An entire civilization counting on you. Defend the last human relays in a free first-person space combat and strategy game for desktop browsers."
+      content="Design your ship, compare four combat trials and save Orison in 18 seconds. Play Desperate Battles, a free first-person space combat game for desktop browsers."
     />
     <meta property="og:title" content="Desperate Battles: The Final Outpost" />
     <meta
       property="og:description"
-      content="One ship. Five outposts. An entire civilization counting on you. Launch the Kestrel and defend the last human relays."
+      content="Five ships are closing on Orison. You have 18 seconds. Fly Last Signal, tune your shields and challenge a friend with your own ship design."
     />
     <meta property="og:image" content="https://sdruckerfig.github.io/desperatebattles/media/cover.jpg" />
     <meta property="og:image:alt" content="The Kestrel streaks past a burning wreck above a blue planet." />
@@ -23,6 +23,7 @@
     <link rel="preload" as="image" href="/media/kestrel.webp" />
     <link rel="stylesheet" href="/src/site/base.css" />
     <link rel="stylesheet" href="/src/site/site.css" />
+    <link rel="stylesheet" href="/src/site/provingGround.css" />
     <script type="module" src="/src/site/site.js"></script>
   </head>
   <body>
@@ -34,6 +35,7 @@
       <nav id="menu" aria-label="Main">
         <a href="#overview" aria-current="location">Overview</a>
         <a href="#gameplay">Gameplay</a>
+        <a href="#trials">Ship trials</a>
         <a href="#hangar">Ship hangar</a>
         <a href="./manual/">Flight manual</a>
       </nav>
@@ -69,10 +71,10 @@
           >
         </div>
         <div class="hero-bottom">
-          <a href="#gameplay"
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 9 8 9-8m-18 7 9 8 9-8" /></svg>Scroll
-            to explore</a
-          >
+          <a href="#trials" class="signal-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 9 8 9-8m-18 7 9 8 9-8" /></svg>
+            <strong>New in 1.2</strong> Last Signal <span> &amp; ship trials</span>
+          </a>
           <button id="sound" aria-pressed="false" aria-label="Play soundtrack">
             <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
             <span id="sound-text">Audio off</span>
@@ -114,18 +116,57 @@
           </div>
         </div>
       </section>
-      <section id="hangar" aria-label="Ship hangar"></section>
-      <section class="finale">
-        <div class="eyebrow">Operation Last Light</div>
-        <h2>Hold the line<span>.</span></h2>
+      <section id="trials" aria-labelledby="signal-title" class="rescue">
+        <div class="eyebrow">New in 1.2 &nbsp; / &nbsp; Timed rescue</div>
+        <h2 id="signal-title">Last Signal<span>.</span></h2>
         <p>
-          Build a ship, set its six shield sectors and test it against the Veyr. Then take command of a
-          campaign across 100 sectors.
+          Five Veyr ships are tearing Orison apart. You have <strong>18 seconds</strong> to destroy them
+          all before the relay goes dark.
         </p>
-        <a class="launch" href="./play/"
-          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 3 9 9-9 9m9-18 9 9-9 9" /></svg>Play
-          free</a
-        >
+        <a class="launch" href="./play/?shipyard=1&amp;trial=last-signal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 3 9 9-9 9m9-18 9 9-9 9" /></svg>Try Last Signal
+        </a>
+        <small>Choose <b>Test flight</b> to start. Your campaign stays safe.</small>
+      </section>
+      <section id="challenge" class="comparison" aria-labelledby="challenge-title">
+        <div class="brief">
+          <div class="eyebrow">Ship trials &nbsp; / &nbsp; Head to head</div>
+          <h2 id="challenge-title">Can you beat <br />Breakwater<span>?</span></h2>
+          <p>
+            Take a Kestrel. Trade a repair locker for an extra torpedo bay. Move four shield points from
+            the tail to the nose. That’s Breakwater.
+          </p>
+          <p>
+            The same autopilot flew both ships through four trials. Open a result to see which shield
+            failed first, how much hull each ship lost and how much energy it used.
+          </p>
+          <!--challenge-link-->
+          <small>In the Shipyard, choose <b>Run comparison</b> to test your design.</small>
+        </div>
+        <!--trial-report-->
+        <div class="trial-invite">
+          <h3>Make the top 12<span>.</span></h3>
+          <p>
+            Your local leaderboard ranks designs by their combined score across all four trials.
+            Send a friend a challenge link to compare ships. The link shares your blueprint and keeps your saves private.
+          </p>
+          <a href="./manual/#ship-trials" class="manual-link">How trials work <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+      <section id="hangar" aria-label="Ship hangar"></section>
+      <section id="fit" class="outfit" aria-labelledby="fit-title">
+        <div>
+          <div class="eyebrow">Shipyard &nbsp; / &nbsp; Fitting advice</div>
+          <h2 id="fit-title">Build your ship<span>.</span></h2>
+          <p>
+            Choose from ten module types and set six shield sectors. The Shipyard recommends equipment
+            for unused space and shows how much energy you’ll have for the trip home. Undo a change
+            or launch into a 100-sector campaign.
+          </p>
+          <a class="launch" href="./play/?shipyard=1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 3 9 9-9 9m9-18 9 9-9 9" /></svg>Open the Shipyard
+          </a>
+        </div>
       </section>
     </main>
     <footer>

@@ -96,13 +96,14 @@ export class Game {
       briefing(this.mode, this.diff, value, !!read('save'), this.caps, this.active, this.activeSaved)
     )
   }
-  openYard(fragment = '') {
+  openYard(fragment = '', trialId = null) {
     if (this.live) {
       if (!this.sim.canRefit) return this.notify('Refit at a secure campaign relay while docked', true)
       this.save()
     }
+    const trial = challenges.findIndex((entry) => entry.id === trialId)
     let shared = null,
-      message = ''
+      message = trial < 0 ? '' : challenges[trial].name + ' selected. Choose Test flight when ready.'
     if (fragment) {
       try {
         shared = decodeChallenge(fragment)
@@ -117,11 +118,11 @@ export class Game {
       view: this.view,
       seed: this.screen === 'brief' ? $('seed').value : null,
       draft: normalizeDesign(this.live ? this.sim.design : this.active),
-      page: shared ? 'Trials' : 'Outfit',
+      page: shared || trial >= 0 ? 'Trials' : 'Outfit',
       message,
       reference: shared,
       shared,
-      trial: 0,
+      trial: Math.max(0, trial),
       undo: [],
       confirm: null,
       runs: null,

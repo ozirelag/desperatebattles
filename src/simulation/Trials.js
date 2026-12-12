@@ -8,6 +8,7 @@ import { Simulation } from './Simulation.js'
 // pointing down -Z. All entries use full strength ships and normal Admiral AI.
 const scenarios = [
   {
+    id: 'spearhead',
     name: 'Spearhead',
     description: 'Break through a line of heavy ships directly ahead.',
     ships: [
@@ -19,6 +20,7 @@ const scenarios = [
     ],
   },
   {
+    id: 'high-cross',
     name: 'High Cross',
     description: 'Face converging wings above and below the flight path.',
     ships: [
@@ -30,6 +32,7 @@ const scenarios = [
     ],
   },
   {
+    id: 'dead-six',
     name: 'Dead Six',
     description: 'Clear a forward screen while an ambush closes from aft.',
     ships: [
@@ -41,6 +44,7 @@ const scenarios = [
     ],
   },
   {
+    id: 'last-signal',
     name: 'Last Signal',
     description: 'Clear the siege before Orison goes dark. Docking is offline.',
     rescue: { name: 'Orison', deadline: 18 },
@@ -54,7 +58,8 @@ const scenarios = [
   },
 ]
 
-export const challenges = scenarios.map(({ name, description, rescue }) => ({
+export const challenges = scenarios.map(({ id, name, description, rescue }) => ({
+  id,
   name,
   description: rescue ? `${rescue.deadline} s · ${description}` : description,
 }))

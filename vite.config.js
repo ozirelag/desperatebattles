@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { marked } from 'marked'
+import { renderTrialReport } from './src/site/TrialReport.js'
 
 // Generate the web guide from the same flight manual that ships with the source.
 function manual() {
@@ -26,7 +27,7 @@ function manual() {
 
 export default {
   base: './',
-  plugins: [manual()],
+  plugins: [manual(), { name: 'ship-trials', transformIndexHtml: renderTrialReport }],
   build: {
     rolldownOptions: {
       input: ['index.html', 'play/index.html', 'manual/index.html'],

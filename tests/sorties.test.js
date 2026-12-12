@@ -7,6 +7,7 @@ import { bindings } from '../src/core/Input.js'
 import { selectedDesign, encodeShip, rankings } from '../src/persistence/Blueprints.js'
 import { read, store, settings } from '../src/persistence/Store.js'
 import { briefing, home } from '../src/ui/Menu.js'
+import { trialPage } from '../src/ui/TrialPanel.js'
 
 function harness(t) {
   const data = new Map()
@@ -156,6 +157,52 @@ test('opening a challenge leaves the selected ship, saved game and scores alone'
   assert.deepEqual(selectedDesign(), presets[1])
   assert.equal(read('save'), snapshot)
   assert.deepEqual(rankings(), [])
+})
+
+test('the Last Signal link selects the rescue and waits for Test flight without changing saved data', (t) => {
+  const g = harness(t)
+  const snapshot = new Simulation({ seed: 'HOME' }).save()
+  store('save', snapshot)
+  g.active = presets[1]
+  store('activeShip', g.active)
+  g.menu()
+  const url = new URL('https://sdruckerfig.github.io/desperatebattles/play/?shipyard=1&trial=last-signal')
+  g.openYard(url.hash, url.searchParams.get('trial'))
+  const { ctx } = g.yard
+  assert.equal(g.screen, 'yard')
+  assert.equal(g.sim, null)
+  assert.equal(ctx.page, 'Trials')
+  assert.match(trialPage(ctx), /aria-pressed="true"[^>]*>Last Signal<\/button>/)
+  assert.match(ctx.message, /Test flight/)
+  assert.deepEqual(ctx.draft, presets[1])
+  assert.equal(read('save'), snapshot)
+  assert.deepEqual(rankings(), [])
+  g.activate('trial')
+  assert.equal(g.sim.rescue.name, 'Orison')
+  assert.equal(g.sim.time, 0)
+  assert.deepEqual(g.sim.design, presets[1])
+  assert.equal(read('save'), snapshot)
+  assert.deepEqual(selectedDesign(), presets[1])
+})
+
+test('missing and unknown trial IDs preserve Shipyard and challenge defaults', (t) => {
+  const g = harness(t)
+  g.menu()
+  for (const id of [null, '', '3', 'unknown']) {
+    g.openYard('', id)
+    assert.equal(g.yard.ctx.page, 'Outfit')
+    assert.equal(g.yard.ctx.trial, 0)
+    g.back()
+  }
+  const challenge = '#challenge=' + encodeShip(presets[2])
+  for (const id of ['unknown', 'last-signal']) {
+    g.openYard(challenge, id)
+    assert.equal(g.yard.ctx.page, 'Trials')
+    assert.equal(g.yard.ctx.trial, id === 'last-signal' ? 3 : 0)
+    assert.deepEqual(g.yard.ctx.reference, presets[2])
+    assert.match(g.yard.ctx.message, /Solstice/)
+    g.back()
+  }
 })
 
 test('Last Signal shows time and relay integrity, debriefs both outcomes, and returns to the same berth', (t) => {
