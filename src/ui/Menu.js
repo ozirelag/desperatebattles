@@ -1,8 +1,11 @@
+import { stock, hulls, faceNames } from '../configuration/Design.js'
 export const gameTitle = 'Desperate Battles: The Final Outpost'
 
 const symbols = {
   campaign: 'M12 2 22 21 12 16 2 21Z M12 10v6',
   continue: 'M4 6v5h5 M4 11A8 8 0 1 1 6 18 M12 7v5l3 2',
+  shipyard:
+    'M12 2 3 7v10l9 5 9-5V7L12 2 M12 2v5m0 10v5 M3 7l5 3m8 4 5 3M3 17l5-3m8-4 5-3M12 7l-4 3v4l4 3 4-3v-4Z',
   training: 'M2 8 12 3l10 5-10 5Z M6 11v5l6 4 6-4v-5 M22 8v8',
   skirmish: 'M6 6 2 2l2 6 13 12 3-3L7 4 2 2M14 19l5-5M10 15l-6 6-1-3 5-6M14 8l4-4 4-2-2 5-4 4M4 14l6 6',
   manual: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -29,6 +32,7 @@ export const panel = (title, body, cls = '') =>
 const items = {
   campaign: 'New Campaign',
   continue: 'Continue Campaign',
+  shipyard: 'Shipyard',
   training: 'Training',
   skirmish: 'Skirmish',
   manual: 'Flight Manual',
@@ -36,7 +40,8 @@ const items = {
   scores: 'High Scores',
   credits: 'Credits',
 }
-export function home(resume, muted) {
+export function home(resume, muted, design = stock, stored = true) {
+  const hull = hulls[design.hull]
   return `<div class="home">
     <a class="mast" href="../" aria-label="Back to Desperate Battles website"><span class="insignia"></span>ORBITAL DEFENSE FLEET</a>
     <div class="tools">${button('audio', icon(muted ? 'mute' : 'sound'), 'square', 'aria-label="Toggle sound"')}${button('fullscreen', icon('screen'), 'square', 'aria-label="Fullscreen"')}</div>
@@ -57,16 +62,18 @@ export function home(resume, muted) {
         )
         .join('')}</nav>
     </div>
-    <div class="shipLabel"><span>VX–07</span> &nbsp;/&nbsp; KESTREL <div>INTERCEPTOR</div></div>
-    <footer><div><kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp;&nbsp; <kbd>Enter</kbd> Select</div><div class="status"><i></i>System online <b></b> v1.0.0</div></footer>
+    <div class="shipLabel"><span>${hull.call}</span> &nbsp;/&nbsp; ${esc(design.name)} <div>${hull.label}</div>${stored ? '' : '<small class="amber">Storage unavailable · session only</small>'}</div>
+    <footer><div><kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp;&nbsp; <kbd>Enter</kbd> Select</div><div class="status"><i></i>System online <b></b> v1.1.0</div></footer>
   </div>`
 }
-export function briefing(mode, diff, seed, hasSave, keys) {
+export function briefing(mode, diff, seed, hasSave, keys, design = stock, stored = true) {
   return panel(
     mode === 'campaign' ? 'New campaign' : 'Skirmish',
     `
     <h3>${mode === 'campaign' ? 'Operation  /  Last Light' : 'Free engagement'}</h3>
     <p>${mode === 'campaign' ? 'The Veyr have crossed the rim. Intercept every fleet before the last human jump relay falls. Open the galactic map with ' + esc(keys.map) + ' to plot your first jump.' : `Clear a single sector of Veyr craft. Hold ${esc(keys.track)} to track. Hold ${esc(keys.fire)} or left click to fire the beam. Press ${esc(keys.special)} or right click to launch a guided photon torpedo. Hold ${esc(keys.brake)} to brake.`}</p>
+    ${button('shipyard', 'Shipyard · ' + esc(design.name) + ' / ' + hulls[design.hull].label + icon('arrow'), 'brief-fit')}
+    ${stored ? '' : '<small class="amber">Storage unavailable. This fit is active for the current session only.</small>'}
     <h4>Difficulty</h4><div class="tabs">${modes.map((m, i) => button('diff' + i, m, diff === i ? 'on' : '')).join('')}</div>
     <p id="difftext">${difficultyHint(diff)}</p>
     <label>Sector seed <input maxlength="32" id="seed" value="${esc(seed)}"></label>
@@ -81,14 +88,15 @@ export const difficultyHint = (i) =>
     'Commander brings coordinated fleets and faster sieges.',
     'Admiral demands precise aim and rapid interceptions.',
   ][i]
-export function results(sim) {
+export function results(sim, trial = false) {
   const r = sim.report(),
     st = sim.stats,
     won = sim.result === 'victory'
   return panel(
     won ? 'Mission complete' : 'Mission failed',
     `
-    <h3>${esc(r.rank)} &nbsp; / &nbsp; ${r.score} pts</h3>
+    <h3>${esc(sim.design.name)} / ${hulls[sim.design.hull].label}</h3>
+    <h3>${trial ? 'Unranked test flight' : esc(r.rank)} &nbsp; / &nbsp; ${r.score} pts</h3>
     ${Object.entries({
       'Mission duration': duration(sim.time),
       'Ships destroyed': st.kills,
@@ -107,6 +115,8 @@ export function results(sim) {
     })
       .map(([k, v]) => '<label>' + k + '<strong>' + v + '</strong></label>')
       .join('')}
-    <div class="tabs">${button('restart', 'Fly again', 'primary')}${button('home', 'Main menu')}</div>`
+    <details class="damage-log"><summary>Shield report · ${Math.round(st.reserveSpent)} reserve spent</summary>
+    ${st.absorbed.map((n, i) => '<div class="row">' + faceNames[i] + '<small>' + Math.round(n) + ' blocked · ' + Math.round(st.leaks[i]) + ' hull damage</small></div>').join('')}</details>
+    <div class="tabs">${button('restart', 'Fly again', 'primary')}${trial ? button('endTrial', 'Back to Shipyard') : button('home', 'Main menu')}</div>`
   )
 }

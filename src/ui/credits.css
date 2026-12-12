@@ -1,0 +1,247 @@
+@import '@fontsource/anton/latin-400.css';
+.credits {
+  --bar: clamp(48px, 7.8vh, 100px);
+  --drift: 0px;
+  --cut: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  font: 500 clamp(11px, 0.91vw, 19px)/1.4 var(--mono);
+  color: #f3f8ff;
+}
+.reel-shade,
+.reel-cut {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.reel-shade {
+  background:
+    linear-gradient(90deg, #01040cef, #020610a6 27%, transparent 63%),
+    radial-gradient(ellipse at 60% 47%, transparent 42%, #030713a1),
+    linear-gradient(0deg, #04060be3, transparent 31%, transparent 75%, #0005);
+}
+.reel-cut {
+  background: #010307;
+  opacity: var(--cut);
+}
+.reel-bar,
+.reel-controls,
+.reel-scene,
+.reel-buttons,
+.reel-role {
+  display: flex;
+  align-items: center;
+}
+.reel-bar,
+.reel-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0 4vw;
+  height: var(--bar);
+  background: #010308;
+  gap: 1.6em;
+  color: #bbccdc;
+  z-index: 1;
+}
+.reel-bar {
+  top: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+.reel-bar b {
+  font: 900 1.05em var(--display);
+  letter-spacing: 0.09em;
+  color: #fff;
+}
+.reel-bar span:last-of-type {
+  border-left: 1px solid #7497ac88;
+  padding-left: 1.6em;
+}
+.reel-bar .reel-sound,
+.reel-controls a {
+  margin-left: auto;
+}
+.credits button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.12em;
+}
+.credits button:hover:not(:disabled),
+.credits button:focus-visible {
+  color: white;
+  background: #1a2a3b;
+  border-color: #89bedb;
+}
+.reel-bar kbd {
+  font-size: 0.84em;
+}
+.reel-text {
+  position: absolute;
+  top: 49%;
+  left: calc(7vw + var(--drift));
+  transform: translateY(-50%);
+  width: 42vw;
+}
+.reel-card {
+  text-shadow: 0 2px 12px #010917;
+}
+.reel-role {
+  gap: 1.4em;
+  color: #ffad74;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  font:
+    700 clamp(15px, 1.33vw, 30px) Rajdhani,
+    sans-serif;
+}
+.reel-role:before {
+  content: '';
+  width: 4vw;
+  height: 2px;
+  background: linear-gradient(90deg, #ff833a66, #ffd3ac);
+  box-shadow: 0 0 14px #ff7128;
+}
+.reel-card h2 {
+  margin: 0.25em 0 0.37em;
+  transform: none;
+  font:
+    400 min(8.2vw, 14.5vh)/1.06 Anton,
+    sans-serif;
+  text-wrap: balance;
+  width: min-content;
+  letter-spacing: 0.014em;
+  text-shadow: none;
+  filter: drop-shadow(0 5px 19px #0007);
+  background: linear-gradient(165deg, #fff 12%, #ebf7ff 46%, #829fbf 97%);
+  background-clip: text;
+  color: transparent;
+}
+.reel-detail {
+  line-height: 1.85;
+  color: #c0daee;
+  font-size: clamp(12px, 1.06vw, 23px);
+  letter-spacing: 0.02em;
+}
+.credits a {
+  text-decoration: none;
+  color: inherit;
+  user-select: text;
+}
+.credits a:hover,
+.credits a:focus-visible {
+  color: var(--cyan);
+  text-decoration: underline;
+}
+.reel-scene {
+  position: absolute;
+  right: 5vw;
+  bottom: calc(var(--bar) + 4.3vh);
+  gap: 1em;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: #c6e6f7;
+  text-shadow: 0 2px 5px #000;
+}
+.reel-scene i {
+  width: 0.55em;
+  height: 0.55em;
+  background: var(--cyan);
+  transform: rotate(45deg);
+  box-shadow: 0 0 15px var(--cyan);
+}
+.reel-controls {
+  bottom: 0;
+}
+.reel-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  gap: 4px;
+}
+.reel-track span {
+  flex: 1;
+  height: 2px;
+  background: #283947;
+}
+.reel-track i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ff995e;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.reel-buttons {
+  gap: 0.35em;
+}
+.reel-buttons button {
+  padding: 0.5em 0.85em;
+  font-size: 1.1em;
+}
+.reel-buttons .reel-toggle {
+  min-width: 7em;
+  color: #fff;
+}
+@media (max-aspect-ratio: 1/1) {
+  .reel-shade {
+    background: linear-gradient(0deg, #01040c 9%, #010411cf 30%, transparent 63%);
+  }
+  .reel-text {
+    top: auto;
+    bottom: calc(var(--bar) + 8vh);
+    width: 87vw;
+    transform: none;
+  }
+  .reel-card h2 {
+    width: auto;
+    font-size: 11vw;
+    margin: 0.2em 0;
+  }
+  .reel-detail {
+    font-size: clamp(11px, 2.85vw, 20px);
+  }
+  .reel-scene {
+    bottom: calc(var(--bar) + 2.8vh);
+    font-size: 10px;
+  }
+  .reel-bar span:last-of-type,
+  .reel-bar kbd {
+    display: none;
+  }
+  .reel-bar {
+    gap: 0.5em;
+  }
+  .reel-bar b {
+    font-size: 0.86em;
+  }
+  .reel-bar button {
+    padding: 0.35em;
+  }
+  .reel-buttons button {
+    padding: 0.45em;
+  }
+}
+@media (max-height: 470px) {
+  .credits {
+    --bar: 38px;
+  }
+  .reel-detail {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .reel-card h2 {
+    font-size: 12vh;
+  }
+  .reel-role {
+    font-size: 12px;
+  }
+}

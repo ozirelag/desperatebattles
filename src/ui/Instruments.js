@@ -12,12 +12,13 @@ export const ink = {
   black: '#031117',
 }
 
-export function legend(ctx, str, x, y, size, color = ink.white, align = 'left') {
+export function legend(ctx, str, x, y, size, color = ink.white, align = 'left', maxWidth) {
   ctx.textAlign = align
   ctx.textBaseline = 'middle'
   ctx.font = '600 ' + size + 'px "Rajdhani", "Arial Narrow", sans-serif'
   ctx.fillStyle = color
-  ctx.fillText(str, x, y)
+  if (maxWidth) ctx.fillText(str, x, y, maxWidth)
+  else ctx.fillText(str, x, y)
 }
 export function line(ctx, x, y, X, Y, color, width = 1) {
   ctx.beginPath()
@@ -36,6 +37,11 @@ export function ring(ctx, x, y, r, color, width = 1) {
 }
 export function distance(d) {
   return d > 1500 ? (d / 1000).toFixed(2) + ' KM' : Math.round(d) + ' M'
+}
+
+// Positive fractions should never read as an empty shield or battery.
+export function chargeText(value) {
+  return value > 1e-6 && value < 0.999999 ? '<1' : String(Math.floor(value + 1e-6))
 }
 
 function header(ctx, title, right, col) {
@@ -67,7 +73,7 @@ export function integrity(ctx, sim) {
     bar(ctx, 147, y - 12, 243, 21, off ? 0 : amount / max, col)
     legend(
       ctx,
-      off ? 'OFF' : Math.ceil(amount) + (max === 100 ? '%' : ''),
+      off ? 'OFF' : (name === 'HULL' ? Math.ceil(amount) : chargeText(amount)) + (max === 100 ? '%' : ''),
       491,
       y,
       35,
@@ -75,8 +81,8 @@ export function integrity(ctx, sim) {
       'right'
     )
   }
-  row('ENERGY', 85, p.energy, 1000, ink.amber)
-  row('SHIELD', 141, p.shield, 100, ink.cyan, !p.shields)
+  row('ENERGY', 85, p.energy, p.fit.energy, ink.amber)
+  row('SHIELD', 141, p.shield, 100, ink.cyan, !p.shields || p.energy <= 0)
   row('HULL', 197, p.hull, 100, ink.white)
 }
 

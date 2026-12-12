@@ -1,11 +1,11 @@
 # Desperate Battles: The Final Outpost
-## VX–07 Kestrel flight manual
+## Orbital Defense Fleet flight manual
 
-**Operation Last Light.** The Veyr have crossed the rim. Five human installations share a network of jump relays. You fly the network's interceptor. Destroy every invading fleet and keep at least one relay alive. Losing your hull or the last relay ends the campaign.
+**Operation Last Light.** The Veyr have crossed the rim. Five human installations share a network of jump relays. Choose a hull, outfit your ship and destroy every invading fleet while keeping at least one relay alive. Losing your hull or the last relay ends the campaign.
 
 ## First flight
 
-Choose **Training** for a guided flight from Meridian. The Scout holds its position on the galactic map while you learn. You can repeat this sortie without overwriting a campaign.
+Choose **Training** for a guided flight from Meridian in the standard VX–07 Kestrel. The Scout holds its position on the galactic map while you learn. You can repeat this sortie without overwriting a campaign.
 
 1. Tap **3** for 30% thrust or hold **W** until speed passes 20 m/s. Turn with the arrow keys. Hold **Z** until the ship stops. Try **Q** or **E** to slide sideways.
 2. Open **L** to see the relay and nearby traffic. Close with **L**. Open **P**, select **Combat** and close with **P**.
@@ -13,11 +13,11 @@ Choose **Training** for a guided flight from Meridian. The Scout holds its posit
 4. Cycle with **T**. Hold **X** to lead the target. When the reticle turns amber, hold **Space** for a short beam burst. Keep tracking if the first pulses miss. Try **M** or right click for a guided photon torpedo. The ship selects another contact when the current target goes down.
 5. After the kill, open **G**, select Meridian's hexagon and jump home. Press **J** to let the approach computer dock the ship. Successful docking completes training.
 
-For immediate combat, select **Skirmish**. Destroy a single formation. The jump network is offline in this mode.
+For immediate combat, select **Skirmish**. Destroy a single formation. The jump network is offline in this mode. To try a custom ship first, open **Shipyard**, change the equipment or shield layout and choose **Test flight**.
 
 ## Controls
 
-These are the default keyboard assignments. **Settings → Keys** lets you select a binding and press a replacement. Conflicts swap keys. **Esc** cancels rebinding. **Reset bindings** restores defaults. The in-game Flight Manual lists your current bindings.
+These are the default keyboard assignments. **Settings → Keys** lets you select a binding, including **I** for recharge priority or **Y** for refitting, and press a replacement. Conflicts swap keys. **Esc** cancels rebinding. **Reset bindings** restores defaults. The in-game Flight Manual lists your current bindings.
 
 | Input | Action |
 | --- | --- |
@@ -33,16 +33,18 @@ These are the default keyboard assignments. **Settings → Keys** lets you selec
 | Z | Emergency brake and reset throttle |
 | T / N | Cycle contacts / select nearest hostile |
 | X | Hold to turn toward the target's predicted intercept point |
-| B | Activate or deactivate shields |
+| B | Activate or deactivate all six shields |
+| I | Cycle shield recharge priority through Balanced, Approach and Escape |
 | G | Galactic map |
 | H | Engage the selected jump, or skip the remaining normal corridor flight |
 | L | Long-range scanner |
 | V | Aft camera |
 | C | Switch between cockpit and minimal HUD |
-| P | Engineering, power and repair controls |
+| P | Engineering, shield transfers, power and repair controls |
 | K | Repair the most damaged subsystem and patch the hull |
 | J | Request or cancel docking assistance, or release a docked ship |
-| Tab | Tactical log, coordinates, seed and incoming messages |
+| Y | Refit while docked at an uncontested campaign relay |
+| Tab | Tactical log, damage by shield face, coordinates, seed and messages |
 | Esc | Close a view or pause flight and release mouse capture |
 | Backquote | Toggle performance measurements |
 
@@ -71,11 +73,74 @@ Connect a controller with the browser's standard mapping and press a button to w
 
 Navigate menus with the D-pad and select with **A**. **B** returns. In the map, move between sectors with the D-pad and jump with **A**. To toggle shields, open Engineering with D-pad down and select the shield control with **A**. Adjust stick dead zone and vertical inversion in **Settings → Flight**.
 
+## Shipyard
+
+Open **Shipyard** and choose a hull. Each comes fully equipped. Switching hulls loads that hull's preset, including its name, paint, modules and shield layout. **Reset hull** restores the current preset. **Undo** steps back through changes. Drag the model or focus it and use the arrows to inspect your ship. **Center** resets the view. When the preview has focus, **Home** centers it and **Space** toggles rotation.
+
+| Preset | Module space | Performance at balanced power |
+| --- | ---: | --- |
+| VX–07 Kestrel | 18 | Interceptor. 205 m/s cruise, 425 m/s boost, 105°/s turn. No armor. |
+| GD–12 Vigil | 20 | Guardian. 176 m/s cruise, 366 m/s boost, 92°/s turn. 18% armor with one plating layer. |
+| DN–31 Solstice | 22 | Dreadnought. 137 m/s cruise, 285 m/s boost, 72°/s turn. 22% armor, 17 damage per pulse and six torpedoes. |
+
+### Outfit
+
+Each square represents one unit of module space. All three presets fill their hull. Use **−** to free space before adding equipment with **+**. Each type accepts zero to four modules. Even with every module removed, the ship can fly, jump and fight.
+
+| Module | Units each | Effect |
+| --- | ---: | --- |
+| Engine packs | 3 | Raise cruise and boost speed. Both draw more energy. |
+| Thrusters | 2 | Improve turn rate, roll and sideways or vertical movement. |
+| Energy cells | 2 | Add 150 energy each to a base of 850. |
+| Jump coils | 2 | Reduce the jump multiplier by 7% of the hull's standard rate per coil. |
+| Hull plating | 2 | Add six percentage points of armor per layer. The bare Guardian starts at 12%, the Dreadnought at 22%. |
+| Beam lenses | 3 | Add two points of base pulse damage, 0.8 heat and 0.55 energy cost each. The Dreadnought boosts base damage by 18% before rounding. |
+| Heat sinks | 2 | Add five points of cooling per second to a base of 13. |
+| Torpedo bays | 1 | Add one torpedo each to a base of four. |
+| Repair lockers | 1 | Add one kit each to a base of two. |
+| Shield relays | 2 | Add 0.9 shield points per second and 0.05 energy per second of standby draw each. |
+
+Try exchanging the Kestrel's jump coil for a second heat sink. You can sustain a longer burst, but the return trip costs more. Check **Burst** for the pulse count from a cold emitter through the shot that triggers cooldown. The **Round trip forecast** budgets two four-sector jumps without relay discounts, 30 seconds at full thrust with shields active and one full burst. It assumes balanced power, no damage and no boost. The standard Kestrel fires 18 pulses in a burst and finishes this trip with 538 whole energy units. Leave extra energy for tracking, scanning and repairs.
+
+### Shield layout
+
+Open **Shields** to divide 100 points of capacity among six faces and a shared reserve. Each face needs 2–40 points. Keep 20–55 in reserve. Drag a slider to the right or use **+** to move capacity from reserve into a face. **−** returns capacity to reserve. At the lower reserve limit, reduce a different face before increasing one. These changes use no module space.
+
+| Layout | Starting capacities |
+| --- | --- |
+| Balanced | 18 fore, 8 on each other face, 42 shared |
+| Assault | 28 fore, 5 aft, 7 on each side, 6 dorsal, 5 ventral, 42 shared |
+| Escort | 10 fore, 12 aft, 12 on each side, 6 above and below, 42 shared |
+| Even | 10 on every face, 40 shared |
+
+Kestrel starts with Balanced, Vigil with Escort and Solstice with Assault. Try Assault if you spend most of a fight facing the enemy. If you turn away to cool your beam, move a few points aft. A larger reserve can protect any direction, but one sustained attack can drain it for the entire ship.
+
+### Keeping and sharing a design
+
+Give the ship a name of 1–24 characters and choose its paint. **Use ship** selects your draft for new campaigns and skirmishes. **Save blueprint** keeps a separate copy in this browser's **Library**, which holds up to 24 designs. Give a variant a new name to keep both. Reusing a name asks you to confirm the overwrite. **Load** replaces the current draft and can be undone.
+
+To share a fit, open **Library → Copy my code**. If clipboard access fails, copy the selected text with your keyboard. Another pilot can paste the entire **DB1.** code into the same field and choose **Import code**. The game checks the module budget and shield limits, then loads the draft. Save it to keep it. The code carries the blueprint alone. Campaign progress and scores stay on the original device.
+
+## Ship trials
+
+Open **Shipyard → Trials**, select an encounter and press **Test flight** to fly your draft. Each exercise starts with five ships on Admiral difficulty and a fixed deployment. Return to the Shipyard after flying to adjust the draft. Test flights leave campaign progress and High Scores untouched.
+
+| Exercise | What to watch |
+| --- | --- |
+| Spearhead | A Titan leads two Bulwarks, a Regent and a Weaver straight ahead. Check how long fore and reserve last together. |
+| High Cross | A Titan screens a Regent and three Bulwarks attacking from above and below. Try rolling to present a stronger side. |
+| Dead Six | A Titan and Interceptor draw your attention forward while a second Titan and two Bulwarks close from behind. Watch aft during the opening exchange. |
+
+Choose **Run automated trials** to compare fits under the same conditions. The pilot holds position at balanced power, tracks the nearest contact until it falls and fires within 7° of the lead point. It adds guided torpedoes against targets with at least 75 hull points. Each simulation runs at 60 steps per second for up to 60 seconds. Compare time, hull remaining, energy spent and reserve used. Change one feature at a time and run all three again.
+
+Each kill earns 100 points. A clear adds 1,000 points, five per remaining hull point and ten per unused second, then deducts one per energy spent. A defeat or timeout earns only kill points. The game uses unrounded readings, rounds each exercise score to a whole point and adds the three scores. **Design leaderboard** keeps the best twelve automated results in this browser. Choose **Load** beside a result to inspect that exact design. Imported blueprints must fly these trials locally to earn a place.
+
 ## Reading the cockpit
 
 - **Forward display.** The center mark points along your nose. Brackets frame the selected contact. An edge pointer shows which way to turn when it leaves your field of view. An offset circle predicts where your beam pulses and the moving ship will meet. Amber lock indicates assisted aim within primary range.
 - **Left gauge.** Speed is the magnitude of your velocity in metres per second. A negative throttle commands reverse even though the speed remains positive. Tap a number to set the throttle instantly. The ship needs time to accelerate or slow down. **0** cuts thrust and **Z** brings the ship to a stop faster. Dust trails follow your actual velocity, including sideways drift and reverse. The lower strip tracks available boost.
-- **Right gauge.** Heat rises with primary fire. TORP shows the remaining photon torpedoes. At 100% heat the emitter shuts down until it cools below 32%.
+- **Right gauge.** Heat rises with primary fire. TORP shows remaining photon torpedoes and the ship's capacity. At 100% heat the emitter shuts down until it cools below 32%.
+- **Shield display.** The upper-left diagram always points nose up, even in rear view. FWD and AFT cover the nose and tail, PORT and STBD the left and right, TOP and BTM the dorsal and ventral faces. RES shows shared charge and capacity. The large percentage includes all six faces and reserve.
 - **Systems.** Watch energy, shield charge and hull separately. The damage indicator marks the direction of an impact. Sparks accompany hits. In full cockpit view the canopy cracks at 70%, 48%, 28% and 12% hull. Each repair that takes you above a threshold clears that layer of damage. Use **K** to patch the hull or dock for full repairs.
 - **Radar.** Your nose points toward the top of the scope. Amber contacts are hostile. Teal marks a relay. Vertical stalks indicate displacement above or below your plane.
 - **Tracking and navigation.** The contact display reports class, behavior, integrity, range and radial velocity. Negative relative speed means the range is closing. With no local contact it shows your route and jump cost.
@@ -83,11 +148,25 @@ Navigate menus with the D-pad and select with **A**. **B** returns. In the map, 
 
 The map, scanner, engineering screen and tactical log all run in real time. Brake before studying them. For a safe break, close any instrument view and pause. Leaving the active window also pauses flight.
 
+## Directional shields
+
+Each hit drains the face nearest the incoming direction, then draws instantly from shared reserve. Armor reduces damage that gets through to the hull. A fresh Kestrel can block **60 points from ahead** before recharging, using 18 fore and 42 shared. At that point the display still shows 40% total, but another frontal hit reaches the hull. Turn to expose a charged face. Rolling can bring a stronger side toward a threat above or below you. It leaves fore and aft pointing the same way.
+
+An amber outline marks the face toward your selected target. A shot can hit another face as you maneuver. A solid white flash marks a blocked hit and red means damage reached the hull. An amber meter shows a quarter charge or less. An empty face still draws from reserve. **!** or **OPEN** warns that both are empty. Press **Tab** to compare damage blocked and hull points lost on each face and see total reserve used.
+
+**Shield control.** Shields start active. Press **B** or use **Activate shields** or **Deactivate shields** under **P**. Inactive shields keep their charge and stop drawing energy, absorbing hits and regenerating. Every face is exposed while shields are off or the ship has no power.
+
+**Recharge.** After 3.7 seconds without a hit, the generator replenishes charge across the ship. With one shield relay, an intact generator and balanced power, standby costs 0.24 energy per second and recovery restores 4.4 points per second. Every point restored costs 0.52 energy. **Shields** power priority raises the rate. Generator damage lowers it. Repair a failed generator to resume recovery.
+
+**Recharge priority.** Press **I** to cycle modes or choose one under **P**. This decides where new charge goes. **Balanced** divides it among the faces and reserve in proportion to their missing charge. **Approach** fills fore first and **Escape** fills aft first. Once that face is full, the rest is shared. Changing priority leaves existing charge in place.
+
+**Emergency transfer.** In **Engineering**, use **Move +** beside the face you want to reinforce. The number shows how much will move immediately, up to 10 points. Each transfer costs 5 energy and draws from the other five faces in proportion to their stored charge. Total charge and reserve stay the same. Transfers need active shields, room on the receiving face and charge on other faces.
+
 ## Flying and fighting
 
 At balanced power, an intact Kestrel cruises at up to 205 m/s and boosts to 425 m/s. Throttle holds its setting when released, from 40% reverse to full ahead. Boost consumes both energy and a separate charge. Release the control to recharge it. The standard flight computer damps drift. **Advanced flight** retains more momentum, especially after turns. Hold **Z** to arrest drift.
 
-The amber-white primary beam reaches about **2.2 km**. Its energy pulses take time to cross that distance. Use the lead cue, or hold **X** to have the flight computer turn toward it. Tracking turns the nose without adjusting your throttle. It consumes 0.55 energy per second at balanced power. If the range keeps growing, advance under thrust, then brake before overshooting. Fire in short bursts. A full load gives you five guided photon torpedoes. Select a hostile and press **M** or right click. Look for the crimson starburst as your torpedo homes in.
+The amber-white primary beam reaches about **2.2 km**. Its energy pulses take time to cross that distance. Use the lead cue, or hold **X** to have the flight computer turn toward it. Tracking turns the nose without adjusting your throttle. It consumes 0.55 energy per second at balanced power. If the range keeps growing, advance under thrust, then brake before overshooting. Fire in short bursts. Depending on the fitted bays you can carry four to eight guided photon torpedoes. Select a hostile and press **M** or right click. Look for the crimson starburst as your torpedo homes in.
 
 Change your lateral velocity as incoming bolts approach. The Veyr predict straight-line movement. A steady sideways slide is easier to hit than alternating **Q** and **E**. Keep the next escape route in mind before chasing a retreating contact through rocks.
 
@@ -123,7 +202,9 @@ Enemy formations move independently. If a formation will cross into the next sec
 
 A relay broadcasts an alert when hostiles approach. **SIEGE** means attackers are draining the station's integrity. A station can slow the assault and recover once relieved. Clear all local attackers to end a siege. Docking alone leaves the siege running. Relay losses are permanent.
 
-Any sector can be reached directly given sufficient energy. Base jump energy is 52 plus 29 per sector of straight-line distance. Each endpoint within three sectors of a functioning relay saves 18% of the base, up to 36% total. Each destroyed relay within that radius adds 12% per affected endpoint. Damage to the drive adds 0.5% per missing integrity point. The map rounds total cost up to the next unit.
+Any sector can be reached directly given sufficient energy. Base jump energy is 52 plus 29 per sector of straight-line distance. Each endpoint within three sectors of a functioning relay saves 18% of the base, up to 36% total. Each destroyed relay within that radius adds 12% per affected endpoint. Damage to the drive adds 0.5% per missing integrity point.
+
+The map then applies your ship's jump multiplier and rounds the total up to a whole unit. With one coil, the Interceptor pays 100%, the Guardian 106% and the Dreadnought 118%. Removing that coil multiplies the hull rate by 1.07. Two coils multiply it by 0.93, three by 0.86 and four by 0.79. Check the quoted energy before committing to a long pursuit.
 
 The drive debits the quote once, aligns the craft and charges before corridor entry. Hold **X** while aligning and charging to link the targeting computer and accelerate both phases. You remain vulnerable until the corridor opens. Navigation damage can leave you off the arrival beacon. If you cannot afford a jump, select a live relay for **emergency tow**. Tow drains your remaining energy, has a ten-second corridor that cannot be skipped and provides a small reserve on arrival. Dock to finish resupply.
 
@@ -136,9 +217,11 @@ The drive debits the quote once, aligns the craft and charges before corridor en
 
 ## Energy, damage and recovery
 
-Full stores are 1,000 energy, 100% shield, 100% hull, five torpedoes and three repair kits. Propulsion, boost, active shields, shield recovery, scanning, jumps, firing and repairs compete for the same energy. Each primary shot costs 3.4 energy and each torpedo costs 10.
+Every hull carries 100 shield points and 100 hull points. The standard Kestrel starts with 1,000 energy, five torpedoes and three repair kits. A custom ship can carry 850–1,450 energy and two to six repair kits. Open **P** to check your current stores and capacities.
 
-Open **P** to choose a priority. Balanced restores normal output. A priority raises its output by 45% and reduces each other channel by 15%.
+Propulsion, boost, active shields, shield recovery, scanning, jumps, firing and repairs compete for the same energy. A primary pulse costs 2.85 energy plus 0.55 per beam lens, or 3.4 on a standard Kestrel. Each torpedo costs 10.
+
+Open **P** to choose a power priority. Balanced restores normal output. A priority raises its output by 45% and reduces each other channel by 15%.
 
 | Priority | Best use |
 | --- | --- |
@@ -147,13 +230,11 @@ Open **P** to choose a priority. Balanced restores normal output. A priority rai
 | Combat | More damage per primary hit and faster cooling |
 | Sensors | Longer scanner reach, lower scan cost and wider assisted aim |
 
-**Shield control.** Shields start active. Press **B** to deactivate them and **B** again to reactivate them. You can also open **P** and use **Activate shields** or **Deactivate shields**. The status beside the button shows stored charge, time to regeneration after a hit and the current recharge rate. Choosing the **Shields** power priority speeds up recharge only while shields are active.
-
-Inactive shields retain their charge but stop absorbing hits, drawing energy and regenerating. Reactivate them before entering combat. When powered, shields absorb damage up to their remaining charge. Any excess damage reaches the hull. If the generator fails, repair it to resume regeneration.
-
 Below 100 energy, release fire and boost and close the scanner to let emergency power recover. Brake to cut propulsion demand.
 
-Unshielded hits damage the hull and can impair one of eight systems. Engines reduce propulsion, thrusters weaken steering and translation, navigation introduces arrival drift, and drive damage raises cost and charging time. Shield damage slows recovery. Scanner damage distorts contacts. Targeting damage narrows assisted aim and can interrupt the display. Communications damage garbles radio text. Check **Tab** for recent messages and **P** for exact integrity.
+### Damage control
+
+Hits that reach the hull can impair one of eight systems. Engines reduce propulsion, thrusters weaken steering and translation, navigation introduces arrival drift, and drive damage raises cost and charging time. Shield damage slows recovery. Scanner damage distorts contacts. Targeting damage narrows assisted aim and can interrupt the display. Communications damage garbles radio text. Check **Tab** for recent messages and **P** for exact integrity.
 
 Press **K** to use a repair kit and 45 energy, restoring the weakest system and up to 26 hull points. For a specific repair choose the affected row under **P**. A working drive and shields can be worth more than offensive power during a retreat.
 
@@ -163,11 +244,15 @@ Jump to a functioning relay. For automatic approach, press **J** anywhere in its
 
 For manual docking, favor the illuminated face visible on sector entry. Stay within 35° of the bay axis and aim within 18° of the station center. Reduce speed to **42 m/s or less** before closing to **185 m**. The display indicates when you should align or brake. Docking and service begin automatically when those conditions are met.
 
-Docking fully restores energy, hull, shields, subsystems and supplies. Check the current fleet count and map while berthed. Press **J** or apply thrust to leave. A relay can still fall while you are docked.
+Docking fully restores energy, hull, all shield faces and reserve, subsystems and supplies. Check the current fleet count and map while berthed. Press **J** or apply thrust to leave. A relay can still fall while you are docked.
+
+**Refitting.** While docked at a functioning campaign relay with no local attackers, press **Y** or choose **Refit** under **P**. Change the current design or load a blueprint, then select **Refit ship**. The relay services the new ship and keeps you docked. Your power and recharge priorities carry over. This ship also becomes the default for new campaigns and skirmishes.
 
 ## Saves, records and settings
 
-**Continue Campaign** restores the single local campaign slot. Campaigns save on launch, periodically during flight, on arrival and docking, and when paused. Launching a new campaign replaces that slot. Restart starts the same mode, seed and difficulty from the beginning. Completed campaigns clear their save. Training and skirmishes do not replace the campaign.
+**Continue Campaign** restores the single local campaign slot, including its own blueprint, remaining stores, damage, individual shield charges and recharge priority. You can change your default ship or delete a Library copy without changing the saved ship. Campaigns save on launch, periodically during flight, on arrival and docking, and when paused. Launching a new campaign replaces that slot. Restart starts the same mode, seed, difficulty and current design from the beginning. Completed campaigns clear their save. Training, skirmishes and trials leave the campaign slot untouched.
+
+**Older campaigns.** The game converts version 1 saves to the standard Kestrel. Each face and reserve starts at the old shield percentage. A 50% shield becomes 9 fore, 4 on each other face and 21 shared. Hull, supplies and campaign progress carry over. The breakdown of damage by face begins at conversion. The next save uses version 2.
 
 The debrief records duration, kills, fleet outcomes, energy spent, accuracy, damage and score. Preserving installations, finishing promptly and using resources efficiently improve your evaluation. Difficulty multiplies the score. **High Scores** retains the top 20 campaign and skirmish results, including their seeds. Storage belongs to this browser profile and site address. Clearing site data erases these records.
 

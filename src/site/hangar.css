@@ -59,6 +59,9 @@
   gap: 1.3em;
   color: var(--ice);
 }
+#hangar .manual-link {
+  margin-top: 1.8em;
+}
 #hangar .bay-picker strong {
   color: var(--orange);
   font-weight: inherit;

@@ -35,9 +35,19 @@ for (const [file, text] of contents) {
   const pattern = file.endsWith('html') ? /(?:href|src)="([^"]+)"/g : /url\(["']?([^"')]+)["']?\)/g
   for (const match of text.matchAll(pattern)) check(file, match[1])
 }
-for (const file of ['play/?trailer=1', 'play/', 'manual/', 'media/cover.jpg', 'licenses.txt'])
+for (const file of [
+  'play/?shipyard=1',
+  'play/?credits=1',
+  'play/?trailer=1',
+  'play/',
+  'manual/',
+  'media/cover.jpg',
+  'licenses.txt',
+])
   check('index.html', file)
 for (const frame of ['meridian', 'intercept', 'jump', 'galaxy', 'impact'])
   check('index.html', 'media/' + frame + '.jpg')
-assert.ok(contents.get('manual/index.html')?.includes('id="controls"'), 'Missing compiled flight manual')
+for (const id of ['controls', 'shipyard', 'ship-trials', 'directional-shields']) {
+  assert.ok(contents.get('manual/index.html')?.includes('id="' + id + '"'), 'Missing manual section ' + id)
+}
 console.log('Verified ' + checks + ' local references and the compiled flight manual.')

@@ -90,6 +90,10 @@ void main(){
  }
  vec3 sunDir=normalize(vec3(.53,.15,-1.));
  vec3 light=normalize(vec3(.56,.87,-.08));
+ #ifdef CREDIT_REEL
+   // Watch the star emerge from behind the limb, then catch the haze.
+   if(menu) sunDir=normalize(vec3(.55,-.123+.18*smoothstep(0.,11.,t),-1.));
+ #endif
  float a=length(d-sunDir);
  col+=vec3(1.,.58,.31)*(.045/(a+.007)*exp(-a*7.)+3.*exp(-a*115.)+exp(-abs(d.y-sunDir.y)*750.)*.19*exp(-a*4.));
  if(!deep)col=body(col,d,normalize(vec3(menu?.13:-.57,menu?.26:.32,-1.)),menu?.049:.081,light,vec3(.32,.38,.48),true);
@@ -111,6 +115,43 @@ void main(){
    col+=vec3(1.4,.55,.23)*glow*(.45+stream*3.);
    col+=(tint+.1)*smoothstep(.154,.17,r)*exp(-10.*abs(r-.198))*pow(stream,3.);
  }else if(!deep)col=body(col,d,pc,rad,light,tint,false);
+ #ifdef CREDIT_REEL
+ if(menu){
+   float horizon=length(cross(d,pc))-rad;
+   float rising=smoothstep(-.009,.008,length(cross(sunDir,pc))-rad);
+   float beam=abs(d.y-sunDir.y);
+   vec3 dawn=vec3(1.,.45,.13);
+   col+=dawn*(.24+2.7*rising)*exp(-a*5.2-abs(horizon)*56.);
+   col+=dawn*rising*(exp(-a*92.)*4.+.34*exp(-beam*530.-a*4.));
+   // Green auroral curtains just above the blue atmosphere.
+   if(horizon>0.&&horizon<.07){
+     float flow=d.x*37.+t*.022;
+     float ray=n(vec2(flow*6.,2.+t*.05));
+     float band=.004+.009*n(vec2(flow,9.));
+     float veil=exp(-abs(horizon-band)*(horizon>band?77.:270.));
+     col+=vec3(.014,.67,.51)*veil*ray*ray*(1.-smoothstep(.0,.059,horizon));
+   }
+ }
+ if(anomaly){
+   // Compress two streams into an inclined disk. Its far side arcs above
+   // the dark center and the faster near stream crosses in front.
+   vec2 q=mat2(.954,-.30,.30,.954)*(st-vec2(.39,.08));
+   float bend=exp(-32.*q.x*q.x);
+   float low=abs(q.y+.035*bend);
+   float high=abs(q.y-.16*bend);
+   float bands=n(vec2(110.*length(q)-t*.34,390.*low));
+   vec3 hot=mix(vec3(1.,.14,.045),vec3(1.,.68,.34),bands);
+   col+=hot*exp(-q.x*q.x*10.)*(.45+1.3*bands)*(exp(-140.*low)+.27*exp(-65.*high));
+ }
+ if(deep){
+   vec2 q=screen-vec2(.5*frustum.x,.03*frustum.y);
+   float jump=smoothstep(40.,44.,t);
+   float radius=length(q);
+   float wave=exp(-62.*abs(radius-.4*jump*jump));
+   col+=vec3(.19,.66,1.)*(jump*(.27*wave+.17*exp(-500.*abs(q.y)-radius*2.))
+         +.08*jump*jump/(radius+.006));
+ }
+ #endif
  if(warp>.001){
    float radius=length(screen);
    vec2 tube=vec2(atan(screen.x,screen.y)*27.,.32/(radius+.04)+t*4.);

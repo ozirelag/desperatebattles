@@ -1,3 +1,9 @@
+import { Credits } from '../ui/Credits.js'
+import { Shipyard, shipyardMarkup } from '../ui/Shipyard.js'
+import { selectedDesign } from '../persistence/Blueprints.js'
+import { normalizeDesign } from '../configuration/Design.js'
+import { priorities } from '../simulation/Shields.js'
+import { challenges, makeTrial } from '../simulation/Trials.js'
 import { Simulation } from '../simulation/Simulation.js'
 import { Input, bindings, keyCap, thrustPreset } from './Input.js'
 import { Sound } from '../audio/Sound.js'
@@ -14,7 +20,7 @@ const step = 1 / 60
 const seed = () => Math.random().toString(36).substring(2, 10).toUpperCase()
 const move = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
 const views = ['scanner', 'tactical', 'map', 'rear', 'engineering']
-const actions = ['nearest', 'cycle', 'shield', 'repair', 'dock', 'jump']
+const actions = ['nearest', 'cycle', 'shield', 'repair', 'dock', 'jump', 'priority', 'refit']
 
 export class Game {
   constructor() {
@@ -23,6 +29,7 @@ export class Game {
     this.renderer = new Renderer()
     this.audio = new Sound(this.settings)
     this.input = new Input(this)
+    this.active = selectedDesign()
     this.diff = 1
     this.clock = 0
     this.acc = 0
@@ -68,6 +75,9 @@ export class Game {
   }
   show(screen, html = '') {
     this.input.release()
+    this.yard?.dispose()
+    this.yard = null
+    this.credits = null
     this.ui.innerHTML = html
     this.screen = screen
     this.binding = null
@@ -77,7 +87,79 @@ export class Game {
   menu() {
     this.save()
     this.sim = null
-    this.show('home', home(!!read('save'), this.settings.muted))
+    this.renderer.setHero(this.active)
+    this.show('home', home(!!read('save'), this.settings.muted, this.active, this.activeSaved))
+  }
+  brief(value = seed()) {
+    this.show(
+      'brief',
+      briefing(this.mode, this.diff, value, !!read('save'), this.caps, this.active, this.activeSaved)
+    )
+  }
+  openYard() {
+    if (this.live) {
+      if (!this.sim.canRefit) return this.notify('Refit at a secure campaign relay while docked', true)
+      this.save()
+    }
+    this.showYard({
+      origin: this.screen,
+      refit: this.live,
+      view: this.view,
+      seed: this.screen === 'brief' ? $('seed').value : null,
+      draft: normalizeDesign(this.live ? this.sim.design : this.active),
+      page: 'Outfit',
+      trial: 0,
+      undo: [],
+      confirm: null,
+      runs: null,
+    })
+  }
+  showYard(ctx) {
+    this.show('yard', shipyardMarkup(ctx.refit))
+    $('hud').hidden = true
+    this.yard = new Shipyard(this.ui, ctx, this.settings.reduced, (op) => this.leaveYard(op))
+  }
+  leaveYard(op) {
+    const ctx = this.yard.ctx
+    if (op === 'trial') {
+      // Suspend the original sortie in memory. Trial events and the debrief
+      // belong only to the temporary skirmish, even on restart or defeat.
+      this.trialSession = {
+        ctx,
+        sim: this.sim,
+        history: this.history,
+        notice: this.notice,
+        alert: this.alert,
+        noticeEnd: this.noticeEnd,
+      }
+      return this.start(makeTrial(ctx.draft, ctx.trial))
+    }
+    if (op === 'apply') {
+      if (ctx.refit && !this.sim.action('refit', ctx.draft))
+        return this.yard.notice('Refit unavailable. Return to a secure berth.')
+      this.active = normalizeDesign(ctx.draft)
+      this.renderer.setHero(this.active)
+      this.activeSaved = store('activeShip', this.active)
+      if (ctx.refit) this.save()
+    }
+    if (ctx.refit) {
+      this.show('play')
+      if (op === 'back' && ctx.view !== 'flight') this.switchView(ctx.view)
+      if (op === 'apply' && this.saveFailed)
+        this.notify('Storage unavailable · refit active for this flight', true)
+    } else if (ctx.origin === 'brief') this.brief(ctx.seed)
+    else this.menu()
+  }
+  endTrial() {
+    const { ctx, ...flight } = this.trialSession
+    this.trialSession = null
+    Object.assign(this, flight)
+    ctx.page = 'Trials'
+    ctx.message = 'Test flight ended. Draft retained.'
+    this.showYard(ctx)
+  }
+  debrief() {
+    this.show('result', results(this.sim, !!this.trialSession))
   }
   save() {
     if (this.sim?.mode !== 'campaign' || this.sim.result) return
@@ -97,7 +179,7 @@ export class Game {
         `
       <h3>${this.sim.mode} &nbsp; / &nbsp; ${this.sim.current.code} &nbsp; / &nbsp; ${duration(this.sim.time)}</h3>
       ${button('resume', 'Resume flight', 'primary')}${button('manual', 'Flight manual')}${button('settings', 'Settings')}
-      ${button('retry', 'Restart sortie')}${button('home', 'Main menu')}
+      ${button('retry', 'Restart sortie')}${this.trialSession ? button('endTrial', 'Back to Shipyard') : button('home', 'Main menu')}
       ${this.sim.mode === 'campaign' ? '<p>' + (this.saveFailed ? 'Storage unavailable. Leaving this flight will lose progress.' : 'Campaign saved locally.') + '</p>' : ''}`
       )
     )
@@ -115,20 +197,22 @@ export class Game {
         ? 'Defend the relays · ' + s.galaxy.fleets.length + ' fleets remain'
         : s.mode === 'training'
           ? 'Flight school · Meridian'
-          : 'Clear the sector'
+          : this.trialSession
+            ? 'Test flight · ' + challenges[this.trialSession.ctx.trial].name
+            : 'Clear the sector'
     )
     this.save()
   }
   finish(lastBlast = false) {
     const s = this.sim
-    if (s.mode !== 'training') score(s)
+    if (s.mode !== 'training' && !this.trialSession) score(s)
     if (s.mode === 'campaign') store('save', null)
     // Freeze the authoritative clock immediately, but allow the last hull
     // to break apart in view. The debrief never counts this as flight time.
     if (lastBlast && this.inFlight) {
       this.show('afterglow')
       this.blastTime = 0
-    } else this.show('result', results(s))
+    } else this.debrief()
   }
   notify(text, alert = false) {
     this.history.push(duration(this.sim.time) + '  ' + text)
@@ -144,17 +228,27 @@ export class Game {
     this.audio.event({ type: 'hover' }, this.sim)
   }
   back() {
-    if (this.screen === 'afterglow') return this.show('result', results(this.sim))
+    if (this.yard) return this.yard.action('back')
+    if (this.screen === 'afterglow') return this.debrief()
     if (this.live) {
       if (this.view !== 'flight') this.switchView('flight')
       else this.pause()
     } else if (this.screen === 'pause') this.show('play')
-    else if (this.screen === 'result') this.menu()
+    else if (this.screen === 'result') this.trialSession ? this.endTrial() : this.menu()
     else if (this.screen === 'retry') this.pauseMenu()
     else if (this.sim) this.pauseMenu()
     else this.menu()
   }
   activate(id, b) {
+    if (this.yard) return this.yard.action(id)
+    if (this.credits && id === 'credit-sound') {
+      this.settings.muted = this.credits.audible
+      this.persist()
+      return
+    }
+    if (this.credits && id.endsWith('-credit')) return this.credits.action(id)
+    if (id === 'shipyard') return this.openYard()
+    if (id === 'endTrial') return this.endTrial()
     if (id === 'fullscreen') {
       const req = document.fullscreenElement
         ? document.exitFullscreen()
@@ -172,7 +266,7 @@ export class Game {
     else if (id === 'training') this.start(new Simulation({ mode: id, seed: 'KESTREL' }))
     else if (id === 'campaign' || id === 'skirmish') {
       this.mode = id
-      this.show('brief', briefing(id, this.diff, seed(), !!read('save'), this.caps))
+      this.brief()
     } else if (id === 'continue') {
       try {
         this.start(Simulation.load(read('save')))
@@ -188,7 +282,12 @@ export class Game {
       $('difftext').textContent = difficultyHint(this.diff)
     } else if (id === 'launch')
       this.start(
-        new Simulation({ mode: this.mode, difficulty: this.diff, seed: $('seed').value.trim() || seed() })
+        new Simulation({
+          mode: this.mode,
+          difficulty: this.diff,
+          design: this.active,
+          seed: $('seed').value.trim() || seed(),
+        })
       )
     else if (id === 'retry')
       this.show(
@@ -198,8 +297,14 @@ export class Game {
           `<p>Restart the same sector seed and discard progress on this sortie?</p>${button('restart', 'Restart', 'primary')}${button('back', 'Cancel')}`
         )
       )
-    else if (id === 'restart') this.start(new Simulation(this.sim))
-    else if (['manual', 'credits', 'scores'].includes(id)) this.show(id, guide(id, this.settings))
+    else if (id === 'restart') {
+      const ctx = this.trialSession?.ctx
+      this.start(ctx ? makeTrial(ctx.draft, ctx.trial) : new Simulation(this.sim))
+    } else if (id === 'credits') {
+      this.show(id, guide(id, this.settings))
+      this.credits = new Credits(this.settings.reduced)
+      this.credits.paint(this.ui, this.audio.ctx?.state === 'running' && !this.settings.muted)
+    } else if (['manual', 'scores'].includes(id)) this.show(id, guide(id, this.settings))
     else if (id === 'settings' || id.startsWith('options-'))
       this.show('settings', settingsPanel(this.settings, id.split('-')[1]))
     else if (id === 'defaults') {
@@ -212,6 +317,8 @@ export class Game {
       b.textContent = 'Press key'
     } else if (this.live) {
       if (id.startsWith('cell-')) this.sim.action('destination', +id.slice(5))
+      else if (id.startsWith('priority-')) this.sim.action('priority', id.slice(9))
+      else if (id.startsWith('reinforce-')) this.sim.action('reinforce', +id.slice(10))
       else if (id.startsWith('power-')) this.sim.action('power', id.slice(6))
       else if (id.startsWith('repair')) this.sim.action('repair', id.split('-')[1])
       else this.command(id)
@@ -239,6 +346,12 @@ export class Game {
     this.refresh()
   }
   command(k) {
+    if (k === 'refit') return this.openYard()
+    if (k === 'priority') {
+      const next = priorities[(priorities.indexOf(this.sim.player.priority) + 1) % priorities.length]
+      if (this.sim.action('priority', next)) this.notify('Shield recharge · ' + next)
+      return
+    }
     if (views.includes(k)) this.switchView(k)
     else if (k === 'cockpit') {
       this.settings.minimal = !this.settings.minimal
@@ -272,6 +385,14 @@ export class Game {
     if (code === 'Escape') {
       this.back()
       return true
+    }
+    if (this.yard) return false
+    if (this.credits) {
+      const id = { ArrowLeft: 'prev-credit', ArrowRight: 'next-credit', Space: 'toggle-credit' }[code]
+      if (id) {
+        this.credits.action(id)
+        return true
+      }
     }
     if (code === this.settings.keys.metrics && target.tagName !== 'INPUT') {
       this.settings.metrics = !this.settings.metrics
@@ -309,6 +430,12 @@ export class Game {
     return true
   }
   padAction(a) {
+    if (this.credits && ['left', 'right', 'confirm', 'pause'].includes(a)) {
+      this.audio.unlock()
+      return this.credits.action(
+        a === 'left' ? 'prev-credit' : a === 'right' ? 'next-credit' : 'toggle-credit'
+      )
+    }
     if (a === 'pause') {
       if (this.live) this.pause()
       else if (this.screen === 'pause') this.back()
@@ -330,7 +457,7 @@ export class Game {
     const home = this.screen === 'home'
     const buttons = [...this.ui.querySelectorAll((home ? 'nav ' : 'article ') + 'button:enabled')]
     let current = home ? this.ui.querySelector('nav .selected') : document.activeElement
-    if (!buttons.includes(current)) current = this.ui.querySelector('article .primary') || buttons[0]
+    if (!buttons.includes(current)) current = this.ui.querySelector('article .primary:enabled') || buttons[0]
     if (!current) return
     if (a === 'confirm') {
       current.click()
@@ -379,7 +506,7 @@ export class Game {
       : s.docking
         ? 'AUTO DOCK  /  ' + keys.dock + ' CANCEL'
         : s.docked
-          ? 'DOCKED  /  THRUST TO LAUNCH'
+          ? 'DOCKED  /  THRUST TO LAUNCH' + (s.canRefit ? '   ·   ' + keys.refit + ' REFIT' : '')
           : ''
     $('lesson').textContent = this.instructor?.text(s, keys) || ''
     $('tips').textContent = j
@@ -429,7 +556,7 @@ export class Game {
     this.input.gamepad()
     if (this.screen === 'afterglow') {
       this.blastTime += dt
-      if (this.blastTime >= 2.45) this.show('result', results(this.sim))
+      if (this.blastTime >= 2.45) this.debrief()
     }
     if (this.live) {
       this.acc += dt
@@ -443,21 +570,26 @@ export class Game {
         this.nextRefresh = this.clock + 0.1
       }
     }
-    this.audio.update(this.sim, !this.live && !!this.sim)
+    if (this.credits && !document.hidden) {
+      this.credits.advance(dt)
+      this.credits.paint(this.ui, this.audio.ctx?.state === 'running' && !this.settings.muted)
+    }
+    this.audio.update(this.sim, !this.live && !!this.sim, this.credits)
     // Keep an inactive flight paused without spending a frame on a covered scene.
-    if (document.hasFocus() || this.live || !this.sim || now - (this.lastPaint || 0) > 250) {
+    if (!this.yard && (document.hasFocus() || this.live || !this.sim || now - (this.lastPaint || 0) > 250)) {
       const elapsed = this.screen === 'afterglow' ? this.blastTime : this.screen === 'result' ? 4 : 0
       this.renderer.draw(
         this.sim,
         this.view,
         this.settings,
         this.sim ? this.sim.time + elapsed : this.clock,
-        dt
+        dt,
+        this.credits
       )
       this.lastPaint = now
     }
     const stats = $('metrics')
-    stats.hidden = !this.settings.metrics
+    stats.hidden = !this.settings.metrics || !!this.yard || !!this.credits
     if (now - this.stamp > 500) {
       const fps = (this.frames * 1000) / (now - this.stamp),
         s = this.sim,

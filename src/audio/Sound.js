@@ -5,6 +5,12 @@ import { weapons } from '../configuration/balance.js'
 // from the progression and voices it according to the current flight state.
 // All timing follows AudioContext's clock, independent of render frame rate.
 const cues = {
+  // Two phrases per eleven-second shot, with a double-time finale.
+  dawn: { beat: 11 / 16, roots: [0, 5], chord: [0, 7, 14, 15, 26] },
+  orbital: { beat: 11 / 16, roots: [-2, 3], chord: [0, 7, 16, 23, 26] },
+  approach: { beat: 11 / 32, roots: [0, 1, 0, -2], chord: [0, 7, 13, 15, 24], pulse: 1 },
+  homeward: { beat: 11 / 32, roots: [0, 5, 7, 0], chord: [0, 7, 14, 16, 26], pulse: 1 },
+
   title: { beat: 0.51, roots: [0, 5, -2, 3], chord: [0, 7, 14, 15] },
   cruise: { beat: 0.59, roots: [0, -2, -5, -4], chord: [0, 7, 14, 19] },
   alert: { beat: 0.37, roots: [0, -2, 0, 1], chord: [0, 7, 13, 19], pulse: 1 },
@@ -151,10 +157,11 @@ export class Sound {
     }
   }
 
-  levels(paused) {
+  levels(paused, silentScore = false) {
     for (const key of channels) {
       let volume = this.settings.muted ? 0 : clamp(this.settings[key] ?? 0.5)
       if (paused && key !== 'effects') volume *= 0.12
+      if (key === 'music' && silentScore) volume = 0
       glide(this.bus[key].gain, volume, this.ctx.currentTime, 0.024)
     }
   }
@@ -432,13 +439,13 @@ export class Sound {
     this.nextBeat = now + delay + beat
   }
 
-  update(sim, paused = false) {
+  update(sim, paused = false, credits) {
     if (!this.ctx || this.ctx.state !== 'running') return
     const now = this.ctx.currentTime
     if (now < this.nextMix) return
     this.nextMix = now + 0.026
     const live = sim && !sim.result && !paused
-    this.levels(paused && !sim?.result)
+    this.levels(paused && !sim?.result, credits?.paused)
     const p = sim?.player
     const load = live ? (p.boosting ? 1.49 : Math.abs(p.throttle)) : 0
     const charging = live && sim.jump?.phase === 'charge'
@@ -496,6 +503,20 @@ export class Sound {
       else if (flyby || sim.station?.threat) cue = 'alert'
       else cue = 'cruise'
     }
-    this.music(cue, now)
+    if (credits?.paused) return
+    if (credits) {
+      // Match the engine flyby to the bank and the jump to the last cut.
+      const t = credits.progress
+      if (credits.chapter === 0) {
+        const flypast = Math.exp(-18 * (t - 0.49) ** 2)
+        this.enginePass(185 - 79 * t, 0.094 * flypast, 0.72 - t * 0.65)
+        this.blower(490 + 775 * flypast, 0.18 * flypast, 0.52)
+      } else if (credits.chapter === 3) {
+        const wave = clamp((t - 0.56) / 0.38)
+        this.resonance(76 + 230 * wave, 0.072 * wave)
+        this.air(460 + 1490 * wave, 0.37 * wave)
+      }
+    }
+    this.music(credits?.cue || cue, now)
   }
 }

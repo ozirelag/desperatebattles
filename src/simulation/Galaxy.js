@@ -235,9 +235,9 @@ export function enter(s, id) {
     })
   }
   if (!tile.looted && ['Cache', 'Salvage'].includes(tile.type)) {
-    p.energy = Math.min(1000, p.energy + 180)
-    if (tile.type === 'Cache') p.special = Math.min(5, p.special + 2)
-    else p.repairs = Math.min(3, p.repairs + 1)
+    p.energy = Math.min(p.fit.energy, p.energy + 180)
+    if (tile.type === 'Cache') p.special = Math.min(p.fit.special, p.special + 2)
+    else p.repairs = Math.min(p.fit.repairs, p.repairs + 1)
     s.emit('radio', tile.type + ' recovered · energy and supplies aboard')
     tile.looted = true
   }

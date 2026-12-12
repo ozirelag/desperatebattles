@@ -1,5 +1,7 @@
+import { buildShip } from '../rendering/Hulls.js'
+import { presets } from '../configuration/Design.js'
 import * as T from 'three'
-import { heroShip, enemyShip, animateModel } from '../rendering/Models.js'
+import { enemyShip, animateModel } from '../rendering/Models.js'
 import './hangar.css'
 
 const roster = [
@@ -7,7 +9,19 @@ const roster = [
     'Kestrel',
     'VX–07',
     'Interceptor',
-    'Your ship. Twin engines carry you from one distress call to the next. Divert power to shields before you fly into a siege.',
+    'Your first command. Twin engines carry you from one distress call to the next. Divert power to shields before you fly into a siege.',
+  ],
+  [
+    'Vigil',
+    'GD–12',
+    'Guardian',
+    'A plated hull and stronger flank shields let you hold position between a besieged relay and incoming Veyr wings.',
+  ],
+  [
+    'Solstice',
+    'DN–31',
+    'Dreadnought',
+    'Six photon torpedoes and reinforced forward shields give you the advantage on the first pass. Watch your tail on the slower turn home.',
   ],
   [
     'Scout',
@@ -62,6 +76,7 @@ const layout = `
       <span><strong></strong> / ${pad(roster.length)}</span>
       <button type="button" aria-label="Next ship">${icon('M3 12h18 M13 4l8 8-8 8')}</button>
     </div>
+    <a href="./play/?shipyard=1" class="manual-link">Open the Shipyard <span aria-hidden="true">→</span></a>
   </div>
   <div class="bay-model">
     <div class="bay-stage">
@@ -127,7 +142,7 @@ export function mountHangar(el) {
     canvas.setAttribute('aria-label', name + ' interactive 3D model')
     if (!renderer) return
     if (model) scene.remove(model)
-    model = index ? enemyShip(name) : heroShip()
+    model = presets[index] ? buildShip(presets[index]) : enemyShip(name)
     scene.add(model)
     home()
   }
@@ -149,7 +164,11 @@ export function mountHangar(el) {
     if (!visible || document.hidden || !renderer) return
     const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
     // Reserve more vertical space for radially symmetric Veyr craft and top views.
-    const half = Math.max(7 / aspect, index < 3 ? 4.9 : 6.9, 1.3 + 6.4 * Math.abs(Math.sin(pitch)))
+    const half = Math.max(
+      7 / aspect,
+      index < presets.length + 2 ? 4.9 : 6.9,
+      1.3 + 6.4 * Math.abs(Math.sin(pitch))
+    )
     camera.left = -(camera.right = half * aspect)
     camera.bottom = -(camera.top = half)
     camera.updateProjectionMatrix()

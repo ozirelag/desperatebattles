@@ -1,11 +1,12 @@
+import { presets } from '../src/configuration/Design.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Simulation } from '../src/simulation/Simulation.js'
 
 // Reference pilot, using only real commands at 60 Hz. Reads the same position,
 // fleet, integrity and route estimates that are available to a human pilot.
-function sortie(seed, difficulty) {
-  const s = new Simulation({ mode: 'campaign', seed, difficulty })
+function sortie(seed, difficulty, design) {
+  const s = new Simulation({ mode: 'campaign', seed, difficulty, design })
   const initial = s.galaxy.fleets.length
   for (let tick = 0; tick < 60 * 600 && !s.result; tick++) {
     const p = s.player,
@@ -37,8 +38,10 @@ function sortie(seed, difficulty) {
   return s
 }
 
-for (let difficulty = 0; difficulty < 4; difficulty++) {
-  test('20 deterministic full campaign runs at difficulty ' + difficulty, () => {
-    for (let seed = 0; seed < 20; seed++) sortie('VE' + seed, difficulty)
-  })
+for (const design of presets) {
+  for (let difficulty = 0; difficulty < 4; difficulty++) {
+    test(design.name + ' · 20 deterministic full campaign runs at difficulty ' + difficulty, () => {
+      for (let seed = 0; seed < 20; seed++) sortie('VE' + seed, difficulty, design)
+    })
+  }
 }

@@ -240,7 +240,7 @@ export class CanopyDamage {
     const p = sim.player
     const visible = !minimal && !rear && !sim.docked
     if (!this.pending.length && p.hitTime !== this.lastHit && time - p.hitTime < 1) {
-      this.pending.push({ time: p.hitTime, hull: !(p.shields && p.shield > 0) })
+      this.pending.push({ time: p.hitTime, hull: p.lastBreach })
     }
     this.lastHit = p.hitTime
     for (const hit of this.pending) {

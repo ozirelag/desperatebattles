@@ -29,6 +29,8 @@ export const bindings = {
   tactical: 'Tab',
   repair: 'KeyK',
   metrics: 'Backquote',
+  priority: 'KeyI',
+  refit: 'KeyY',
 }
 // Deliberately leave explicit pilot remaps ahead of these flight shortcuts.
 export function thrustPreset(code) {
@@ -42,7 +44,13 @@ export const keyCap = (k) =>
     .replace(/^Key|^Digit/, '')
     .replace('Backquote', '`')
     .replace('ShiftLeft', 'Shift')
-const actionLabels = { fire: 'fire beam', special: 'photon torpedo', brake: 'emergency brake' }
+const actionLabels = {
+  priority: 'shield priority',
+  refit: 'refit at relay',
+  fire: 'fire beam',
+  special: 'photon torpedo',
+  brake: 'emergency brake',
+}
 export const label = (k) => actionLabels[k] ?? k.replace(/[A-Z]/g, (l) => ' ' + l.toLowerCase())
 const clamp = (n) => Math.min(1, Math.max(-1, n))
 export class Input {

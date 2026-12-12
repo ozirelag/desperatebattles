@@ -1,5 +1,6 @@
 import { Vector3, Quaternion, MathUtils } from 'three'
 import { weapons, travel } from '../configuration/balance.js'
+import { faceTags, shieldDisplay, clearShieldPanel } from './ShieldDisplay.js'
 import { CanopyDamage } from './CanopyDamage.js'
 import { focus, FORWARD } from '../simulation/Flight.js'
 import { distance, ink, legend, line, ring, integrity, radar, telemetry } from './Instruments.js'
@@ -88,8 +89,9 @@ function cue(ctx, w, h, focal, vec, text, col) {
   if (on && r < edge) return
   const x = edge * Math.cos(a),
     y = edge * Math.sin(a)
-  pointer(ctx, x, y, a, col)
-  badge(ctx, text, x, y + (y > 0 ? -21 : 21), 15, col)
+  const by = y + (y > 0 ? -21 : 21)
+  pointer(ctx, clearShieldPanel(x, y, w, h, 12), y, a, col)
+  badge(ctx, text, clearShieldPanel(x, by, w, h, 92), by, 15, col)
 }
 
 function contacts(ctx, sim, w, h, focal, rear) {
@@ -115,19 +117,19 @@ function contacts(ctx, sim, w, h, focal, rear) {
         const dock = close ? (!aligned ? 'ALIGN' : !slow ? 'BRAKE' : 'ALIGNED') : ''
         corners(ctx, x, y, size, close && (!slow || !aligned) ? amber : col)
         const fy = Math.max(-h * 0.3, y - size - 16)
-        badge(ctx, name + '   ' + distance(d), x, fy, 16, col)
+        badge(ctx, name + '   ' + distance(d), clearShieldPanel(x, fy, w, h, 90), fy, 16, col)
         if (close)
           badge(
             ctx,
             dock + '  /  ≤ ' + travel.dockingSpeed + ' M/S',
-            x,
+            clearShieldPanel(x, y + size + 15, w, h, 90),
             Math.min(y + size + 15, h * 0.19),
             16,
             slow && aligned ? col : amber
           )
       } else {
         ring(ctx, x, y, 10, col, 1)
-        badge(ctx, name, x, y - 21, 14, col)
+        badge(ctx, name, clearShieldPanel(x, y - 21, w, h, 48), y - 21, 14, col)
       }
     } else if (!target) cue(ctx, w, h, focal, dir, name, col)
   }
@@ -180,7 +182,7 @@ function contacts(ctx, sim, w, h, focal, rear) {
     ring(ctx, X, Y, 1, amber)
   }
   const by = Math.max(y - r - 18, -h * 0.308)
-  const bx = MathUtils.clamp(x, -w * 0.5 + 90, w * 0.5 - 90)
+  const bx = MathUtils.clamp(clearShieldPanel(x, by, w, h, 90), -w * 0.5 + 90, w * 0.5 - 90)
   const label =
     (rear ? 'AFT' : d > weapons.range ? 'FAR' : locked ? 'LOCK' : target.type.toUpperCase()) +
     '   ' +
@@ -213,43 +215,6 @@ function gauge(ctx, sign, x, y, value, unit, fraction, lower, secondary, col) {
   ctx.restore()
 }
 
-function shieldStatus(g, p, w, h, key) {
-  const active = p.shields
-  const level = Math.ceil(p.shield)
-  const color = !active ? amber : level < 20 || p.energy <= 0 ? ink.red : cyan
-  const keyW = Math.max(25, key.length * 9 + 10)
-  const size = 198 + keyW
-  const scale = Math.min(1, (w * 0.24) / size, h / 470)
-  g.save()
-  g.translate(-w * 0.478, -h * 0.288)
-  g.scale(scale, scale)
-  g.fillStyle = '#03111fe6'
-  g.fillRect(0, -23, size, 46)
-  g.fillStyle = color
-  g.fillRect(0, -23, 3, 46)
-  g.beginPath()
-  g.moveTo(23, -14)
-  g.lineTo(34, -10)
-  g.lineTo(33, 3)
-  g.quadraticCurveTo(32, 8, 23, 14)
-  g.quadraticCurveTo(14, 8, 13, 3)
-  g.lineTo(12, -10)
-  g.closePath()
-  g.lineWidth = 1.7
-  g.strokeStyle = color
-  g.stroke()
-  if (!active) line(g, 10, 13, 36, -14, color, 2)
-  legend(g, active ? 'SHIELDS ON' : 'SHIELDS OFF', 43, -4, 18, color)
-  legend(g, level + '%', 182, -4, 16, ink.white, 'right')
-  line(g, 43, 11, 182, 11, ink.line, 3)
-  if (level > 0) line(g, 43, 11, 43 + (139 * level) / 100, 11, color, 3)
-  g.strokeStyle = '#7c9db5'
-  g.lineWidth = 1
-  g.strokeRect(190, -13, keyW, 26)
-  legend(g, key, 190 + keyW / 2, 1, 16, ink.white, 'center')
-  g.restore()
-}
-
 function damage(ctx, p, time, w, h, flashes, breach) {
   const elapsed = time - p.hitTime
   if (elapsed >= 0 && elapsed < 0.7) {
@@ -271,7 +236,7 @@ function damage(ctx, p, time, w, h, flashes, breach) {
     ctx.lineWidth = 4
     ctx.arc(0, 0, 72, angle - 0.57, angle + 0.57)
     ctx.stroke()
-    const label = (v.z > 0 ? 'AFT ' : '') + (breach ? 'HULL HIT' : 'SHIELD HIT')
+    const label = (faceTags[p.lastFace] ?? '') + (breach ? ' HULL HIT' : ' SHIELD HIT')
     badge(ctx, label, 118 * Math.cos(angle), 98 * Math.sin(angle), 15, color)
     ctx.restore()
   }
@@ -281,7 +246,7 @@ function damage(ctx, p, time, w, h, flashes, breach) {
       ? 'HULL CRITICAL'
       : p.energy < 100
         ? 'RESERVE POWER'
-        : p.shields && p.shield < 1
+        : p.shields && p.shield <= 1e-6
           ? 'SHIELD DEPLETED'
           : ''
   if (warning) badge(ctx, warning, 0, h * 0.16, 17, ink.red)
@@ -315,7 +280,11 @@ export class HUD {
     this.damage.reset()
   }
 
-  draw(sim, camera, { minimal, rear, flashes = true, reduced = false, shieldKey = 'B', time = sim.time }) {
+  draw(
+    sim,
+    camera,
+    { minimal, rear, flashes = true, reduced = false, shieldKey = 'B', priorityKey = 'I', time = sim.time }
+  ) {
     const g = this.ctx
     const width = this.canvas.clientWidth || window.innerWidth
     const height = this.canvas.clientHeight || window.innerHeight
@@ -371,13 +340,13 @@ export class HUD {
       Math.round(p.heat) + '%',
       'HEAT',
       p.heat / 100,
-      'TORP  ' + p.special,
+      'TORP ' + p.special + '/' + p.fit.special,
       p.special ? 1 - p.specialDelay / 0.85 : 0,
       heat
     )
     if (rear) badge(g, 'AFT CAMERA', 0, -h * 0.275, 18, cyan)
     damage(g, p, time, w, h, flashes, this.damage.breach)
-    shieldStatus(g, p, w, h, shieldKey)
+    shieldDisplay(g, sim, w, h, shieldKey, priorityKey, time)
     g.restore()
     if (rear || minimal) compact(g, w, h, sim)
   }

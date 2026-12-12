@@ -1,3 +1,5 @@
+import { CreditScene } from './CreditScene.js'
+import { buildShip } from './Hulls.js'
 import * as T from 'three'
 import { Sky } from './Sky.js'
 import { Effects } from './Effects.js'
@@ -63,6 +65,13 @@ export class Renderer {
       this.flash
     )
     this.frame = 0
+  }
+  setHero(design) {
+    if (this.design === design) return
+    this.design = design
+    this.scene.remove(this.hero)
+    this.hero = buildShip(design)
+    this.scene.add(this.hero)
   }
   event(e, time) {
     this.effects.event(e, time)
@@ -130,7 +139,7 @@ export class Renderer {
       }
     }
   }
-  draw(s, view, settings, time, dt) {
+  draw(s, view, settings, time, dt, credits) {
     const { gl, camera, sky, hero, scene, aft } = this
     const w = innerWidth,
       h = innerHeight,
@@ -142,6 +151,12 @@ export class Renderer {
       this.ratio = ratio
       gl.setPixelRatio(ratio)
       gl.setSize(w, h, false)
+    }
+    if (credits) {
+      document.querySelector('#hud').hidden = true
+      this.cinema ??= new CreditScene(gl)
+      this.cinema.draw(credits.chapter, credits.progress, settings.reduced)
+      return
     }
     const rich = settings.quality !== 'low',
       motion = !settings.reduced,
@@ -222,6 +237,7 @@ export class Renderer {
         flashes: settings.flashes,
         reduced: settings.reduced,
         shieldKey: keyCap(settings.keys.shield),
+        priorityKey: keyCap(settings.keys.priority || 'KeyI'),
         time,
       })
   }

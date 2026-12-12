@@ -3,33 +3,10 @@ import { distance } from '../simulation/Galaxy.js'
 import { travel, flight } from '../configuration/balance.js'
 import { coverage, adjustment } from '../simulation/Navigation.js'
 import { focus } from '../simulation/Flight.js'
+import { engineering, updateEngineering } from './Engineering.js'
+import { faceNames } from '../configuration/Design.js'
 
-const powers = ['balanced', 'engines', 'shields', 'combat', 'sensors']
-const names = {
-  engines: 'Main engines',
-  thrusters: 'Maneuvering thrusters',
-  navigation: 'Navigation computer',
-  drive: 'Jump drive',
-  shield: 'Shield generator',
-  scanner: 'Long-range scanner',
-  targeting: 'Targeting computer',
-  comms: 'Communications',
-}
 const info = (title, value) => `<div class="row">${title}<strong>${value}</strong></div>`
-function shieldStatus(s) {
-  const p = s.player
-  const charge = Math.floor(p.shield) + '%'
-  if (!p.shields) return 'Off · ' + charge + ' stored'
-  if (!p.energy) return 'No power · ' + charge + ' stored'
-  if (p.shield >= 100) return 'Online · 100%'
-  const state = p.shield > 0 ? 'Online' : 'Depleted'
-  const wait = flight.regenDelay - (s.time - p.hitTime)
-  const rate = (flight.shieldRegen * focus(p, 'shields') * p.systems.shield) / 100
-  if (!rate) return state + ' · ' + charge + ' · Generator failed'
-  if (wait > 0) return state + ' · ' + charge + ' · Regen in ' + wait.toFixed(1) + 's'
-  return state + ' · ' + charge + ' · +' + rate.toFixed(1) + '%/s'
-}
-const shieldAction = (p) => (p.shields ? 'Deactivate shields' : 'Activate shields')
 export function consoles(view, s, caps) {
   if (view === 'scanner')
     return panel(
@@ -37,34 +14,7 @@ export function consoles(view, s, caps) {
       `<canvas id="scan"></canvas><div class="row">[${caps.cycle}] Cycle &nbsp; [${caps.nearest}] Nearest &nbsp; [${caps.scanner}] Close <strong id="draw"></strong></div>`,
       'scanner'
     )
-  if (view === 'engineering')
-    return panel(
-      'Engineering',
-      `
-      <div class="row">
-        <strong id="shield-status">${shieldStatus(s)}</strong>
-        ${button('shield', '<span id="shield-action">' + shieldAction(s.player) + '</span> [' + esc(caps.shield) + ']')}
-      </div>
-      <h3>Power priority</h3><div class="tabs">${powers.map((k) => button('power-' + k, k)).join('')}</div>
-      <p>Priority boosts output by 45% at a cost of 15% to other systems. Sensors improve scanner efficiency.</p>
-      <div id="reserves"></div>
-      <h3>Damage control</h3>
-      ${Object.entries(names)
-        .map(
-          ([k, title]) =>
-            '<label>' +
-            title +
-            '<span id="sys-' +
-            k +
-            '"></span>' +
-            button('repair-' + k, 'Repair') +
-            '</label>'
-        )
-        .join('')}
-      <small>One kit and ${flight.repairCost} energy restore a subsystem and up to 26 hull.</small>
-      ${button('repair', 'Repair hull + worst system')}`,
-      'engine'
-    )
+  if (view === 'engineering') return engineering(s, caps)
   if (view === 'tactical') return panel('Tactical log', '<div id="log"></div>')
   return panel(
     'Galactic map',
@@ -137,7 +87,7 @@ function map(s, ui) {
         ? 'Insufficient energy'
         : 'Engage jump'
   jump.disabled = s.docking || !cost || (cost > p.energy && !tow)
-  ui.querySelector('#reserve').textContent = Math.floor(p.energy) + ' EN'
+  ui.querySelector('#reserve').textContent = Math.floor(p.energy) + '/' + p.fit.energy + ' EN'
   const encounters = forces.get(dest.id) || []
   const delta = cost ? Math.round(adjustment(s, dest.id) * 100) : 0
   ui.querySelector('#course').innerHTML =
@@ -186,45 +136,32 @@ function map(s, ui) {
         Math.round(travel.relayDiscount * 100) +
         '% per endpoint.'
 }
-export function updateConsole(view, s, ui, history) {
+export function updateConsole(view, s, ui, history = []) {
   const p = s.player
   if (view === 'map') map(s, ui)
   if (view === 'scanner')
     ui.querySelector('#draw').textContent =
       Math.floor(p.energy) +
+      '/' +
+      p.fit.energy +
       ' EN  −' +
       (s.docked ? 0 : flight.scannerCost / focus(p, 'sensors')).toFixed(1) +
       '/s'
-  if (view === 'engineering') {
-    const status = ui.querySelector('#shield-status')
-    status.textContent = shieldStatus(s)
-    status.className = p.shields && p.shield > 0 && p.energy > 0 ? '' : 'amber'
-    ui.querySelector('#shield-action').textContent = shieldAction(p)
-    ui.querySelectorAll('.tabs button').forEach((b) =>
-      b.classList.toggle('on', b.dataset.id === 'power-' + p.power)
-    )
-    ui.querySelector('#reserves').innerHTML = info(
-      'Energy · Hull · Kits',
-      [Math.floor(p.energy) + ' EN', Math.ceil(p.hull) + '%', p.repairs].join(' / ')
-    )
-    const available = p.repairs > 0 && p.energy >= flight.repairCost
-    for (const [k, hp] of Object.entries(p.systems)) {
-      const el = ui.querySelector('#sys-' + k)
-      el.textContent = Math.ceil(hp) + '%'
-      el.className = hp < 100 ? 'amber' : ''
-      el.nextElementSibling.disabled = !available || hp === 100
-    }
-    ui.querySelector('[data-id="repair"]').disabled =
-      !available || (p.hull === 100 && Object.values(p.systems).every((h) => h === 100))
-  }
+  if (view === 'engineering') updateEngineering(s, ui)
   if (view === 'tactical')
     ui.querySelector('#log').innerHTML =
+      info('Ship', esc(s.design.name)) +
       info('Flight time', duration(s.time)) +
       info('Veyr fleets left', s.galaxy.fleets.length) +
       info('Local contacts', s.enemies.length) +
       info('Kills', s.stats.kills) +
       info('Position (m)', p.pos.toArray().map(Math.round).join(' / ')) +
       info('Seed', esc(s.seed)) +
+      '<h3>Shields &nbsp; / &nbsp; Blocked · Hull damage</h3>' +
+      s.stats.absorbed
+        .map((value, i) => info(faceNames[i], value.toFixed(1) + ' · ' + s.stats.leaks[i].toFixed(1)))
+        .join('') +
+      info('Reserve charge used', s.stats.reserveSpent.toFixed(1)) +
       '<h3>Communications</h3>' +
       history
         .slice(-7)

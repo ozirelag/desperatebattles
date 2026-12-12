@@ -96,7 +96,7 @@ function fire(s, input) {
     spawnShot(s, p.pos, direction, true, cfg.seekerDamage, true)
     s.stats.shots++
   }
-  if (!input.fire || p.overheated || p.cooldown > 0 || !spend(s, cfg.energy)) return
+  if (!input.fire || p.overheated || p.cooldown > 0 || !spend(s, p.fit.shotCost)) return
   direction.copy(FORWARD).applyQuaternion(p.q)
   if (target) {
     const assist = s.tier.assist * (0.22 + 0.0078 * p.systems.targeting) * focus(p, 'sensors')
@@ -108,10 +108,10 @@ function fire(s, input) {
     )
       direction.copy(lead)
   }
-  spawnShot(s, p.pos, direction.multiplyScalar(cfg.speed), true, cfg.damage * focus(p, 'combat'))
+  spawnShot(s, p.pos, direction.multiplyScalar(cfg.speed), true, p.fit.damage * focus(p, 'combat'))
   s.stats.shots++
-  p.cooldown = cfg.delay
-  p.heat = Math.min(100, p.heat + cfg.heat)
+  p.cooldown = p.fit.delay
+  p.heat = Math.min(100, p.heat + p.fit.heat)
   if (p.heat >= 100) {
     p.overheated = true
     s.emit('warning', 'Emitter hot · cycling coolant')
@@ -264,7 +264,7 @@ function integrateShot(s, shot, dt) {
       }
     }
   } else if (contact(shot, s.player, 11, dt)) {
-    hurt(s, shot.damage, shot.pos)
+    hurt(s, shot.damage, shot.pos, shot.vel)
     return false
   }
   shot.pos.addScaledVector(shot.vel, dt)

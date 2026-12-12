@@ -1,17 +1,60 @@
 import { Quaternion, Vector3 } from 'three'
 import { tiers, weapons } from '../configuration/balance.js'
+import { stock, normalizeDesign } from '../configuration/Design.js'
 import { hash, generate, distance, enter, strategy } from './Galaxy.js'
 import { combat, intercept } from './Combat.js'
-import { createPlayer, fly, systems, repair, throttle } from './Flight.js'
-import { cost, begin, jump, docking, toggleDock } from './Navigation.js'
+import { createPlayer, fly, systems, repair, throttle, spend } from './Flight.js'
+import { cost, begin, jump, docking, toggleDock, service } from './Navigation.js'
+import { transfer, transferAmount, TRANSFER_FEE, priorities } from './Shields.js'
 
 const modes = ['campaign', 'training', 'skirmish']
 const presets = ['balanced', 'engines', 'shields', 'combat', 'sensors']
 const nearest = (a, b) => a.distanceToSquared(b.pos)
 const vectors = new Set(['pos', 'vel', 'contact', 'hitDir', 'dir'])
+const shieldStats = () => ({ absorbed: Array(6).fill(0), leaks: Array(6).fill(0), reserveSpent: 0 })
+const validAmount = (n) => Number.isFinite(n) && n >= 0
+
+// Rebuild derived characteristics and the scalar shield accessor without
+// generating a new galaxy, rolling any dice or recharging a damaged ship.
+function restorePlayer(data) {
+  const legacy = data.version === 1
+  data.design = normalizeDesign(legacy ? stock : data.design)
+  const p = createPlayer(data.design)
+  const saved = data.player
+  if (legacy) {
+    if (!Number.isFinite(saved.shield)) throw Error('Invalid shield charge')
+    p.shield = saved.shield
+    Object.assign(data.stats, shieldStats())
+  } else if (
+    !Array.isArray(saved.faces) ||
+    saved.faces.length !== p.fit.faces.length ||
+    saved.faces.some((v, i) => !validAmount(v) || v > p.fit.faces[i] + 1e-8) ||
+    !priorities.includes(saved.priority) ||
+    typeof saved.lastBreach !== 'boolean' ||
+    !Number.isInteger(saved.lastFace) ||
+    saved.lastFace < -1 ||
+    saved.lastFace > 5 ||
+    ![data.stats.absorbed, data.stats.leaks].every(
+      (a) => Array.isArray(a) && a.length === 6 && a.every(validAmount)
+    ) ||
+    !validAmount(data.stats.reserveSpent)
+  )
+    throw Error('Invalid shield record')
+  for (const key of Object.keys(p)) {
+    if (key === 'fit' || key === 'shield') continue
+    if (legacy && ['faces', 'lastFace', 'lastBreach', 'priority'].includes(key)) continue
+    if (Object.hasOwn(saved, key)) p[key] = saved[key]
+  }
+  for (const key of ['energy', 'special', 'repairs']) {
+    if (!Number.isFinite(p[key]) || (key !== 'energy' && !Number.isInteger(p[key])))
+      throw Error('Invalid supply record')
+    p[key] = Math.max(0, Math.min(p[key], p.fit[key]))
+  }
+  data.player = p
+}
 
 export class Simulation {
-  constructor({ mode = 'campaign', seed = 'AURORA', difficulty = 1 } = {}) {
+  constructor({ mode = 'campaign', seed = 'AURORA', difficulty = 1, design = stock } = {}) {
     if (!modes.includes(mode) || !tiers[difficulty]) throw new Error('Invalid flight plan')
     this.mode = mode
     this.seed = String(seed)
@@ -19,7 +62,8 @@ export class Simulation {
     this.state = hash(this.seed)
     this.time = 0
     this.sector = 44
-    this.player = createPlayer()
+    this.design = normalizeDesign(design)
+    this.player = createPlayer(this.design)
     this.events = []
     this.shots = []
     this.enemies = []
@@ -29,7 +73,18 @@ export class Simulation {
     this.docking = false
     this.docked = false
     this.result = null
-    this.stats = { kills: 0, fleets: 0, lost: 0, docks: 0, damage: 0, energy: 0, jumps: 0, shots: 0, hits: 0 }
+    this.stats = {
+      kills: 0,
+      fleets: 0,
+      lost: 0,
+      docks: 0,
+      damage: 0,
+      energy: 0,
+      jumps: 0,
+      shots: 0,
+      hits: 0,
+      ...shieldStats(),
+    }
     generate(this)
     enter(this, this.sector)
   }
@@ -42,6 +97,19 @@ export class Simulation {
   }
   get station() {
     return this.current.station?.hp ? this.current.station : null
+  }
+  get canRefit() {
+    return (
+      this.mode === 'campaign' &&
+      this.docked &&
+      !this.docking &&
+      !this.result &&
+      !this.jump &&
+      this.station?.hp > 0 &&
+      !this.station.siege &&
+      !this.enemies.length &&
+      !this.galaxy.fleets.some((f) => f.sector === this.sector)
+    )
   }
   get target() {
     return this.enemies.find((e) => e.id === this.targetId) ?? null
@@ -108,6 +176,26 @@ export class Simulation {
     switch (name) {
       case 'shield':
         p.shields = !p.shields
+        break
+      case 'priority':
+        if (!priorities.includes(arg)) return false
+        p.priority = arg
+        break
+      case 'reinforce': {
+        const amount = transferAmount(p, arg)
+        if (!amount || !spend(this, TRANSFER_FEE)) return false
+        transfer(p, arg, amount)
+        break
+      }
+      case 'refit':
+        if (!this.canRefit) return false
+        try {
+          this.design = normalizeDesign(arg)
+        } catch {
+          return false
+        }
+        service(this)
+        this.emit('radio', 'Refit complete · all systems online')
         break
       case 'setThrottle':
         if (this.docking || !Number.isFinite(arg) || arg < 0 || arg > 1) return false
@@ -192,9 +280,10 @@ export class Simulation {
   }
 
   save() {
-    // Omit transient sound/visual events and pooled objects.
+    // Store charge per face, never a second total or cached blueprint stats.
     const { events, pool, ...state } = this
-    return JSON.stringify({ version: 1, ...state }, (k, v) =>
+    const { fit, shield, ...player } = this.player
+    return JSON.stringify({ version: 2, ...state, player }, (k, v) =>
       vectors.has(k) && v?.isVector3 ? v.toArray() : v
     )
   }
@@ -206,15 +295,17 @@ export class Simulation {
       return v
     })
     if (
-      data.version !== 1 ||
+      ![1, 2].includes(data.version) ||
       data.galaxy?.sectors?.length !== 100 ||
       !data.galaxy.sectors[data.sector] ||
+      !data.stats ||
       !data.player?.pos?.isVector3 ||
       !data.player?.q?.isQuaternion ||
       !tiers[data.difficulty] ||
       !modes.includes(data.mode)
     )
       throw new Error('Unsupported or incomplete flight record')
+    restorePlayer(data)
     delete data.version
     return Object.assign(Object.create(Simulation.prototype), data, { events: [], pool: [] })
   }

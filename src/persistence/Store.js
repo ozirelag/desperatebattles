@@ -24,6 +24,26 @@ export function settings() {
     keys.fire = bindings.fire
     keys.brake = bindings.brake
   }
+  // Old custom maps can already use I or Y. Assign a free shortcut to
+  // the new command without displacing the pilot's original binding.
+  for (const k of ['priority', 'refit']) {
+    if (cfg.keys?.[k]) continue
+    const occupied = Object.entries(keys)
+      .filter(([action]) => action !== k)
+      .map(([, code]) => code)
+    if (occupied.includes(keys[k]))
+      keys[k] = [
+        'KeyU',
+        'KeyO',
+        'KeyI',
+        'KeyY',
+        'BracketLeft',
+        'BracketRight',
+        'Comma',
+        'Period',
+        ...Object.values(bindings),
+      ].find((code) => !occupied.includes(code))
+  }
   return {
     music: 0.4,
     effects: 0.6,
@@ -52,6 +72,7 @@ export function score(s) {
     score,
     rank,
     seed: s.seed,
+    ship: s.design.name,
     mode: s.mode,
     difficulty: s.difficulty,
     time: s.time,

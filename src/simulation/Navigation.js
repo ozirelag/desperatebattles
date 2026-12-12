@@ -29,7 +29,9 @@ export function cost(s, id) {
   if (s.sector === id) return 0
   const factor = 1 + adjustment(s, id)
   const damage = (100 - s.player.systems.drive) * 0.005
-  return Math.ceil((cfg.base + cfg.perSector * distance(s.sector, id)) * (factor + damage))
+  return Math.ceil(
+    (cfg.base + cfg.perSector * distance(s.sector, id)) * (factor + damage) * s.player.fit.jumpFactor
+  )
 }
 
 export function begin(s) {
@@ -115,18 +117,22 @@ export function toggleDock(s) {
   s.emit('radio', s.docking ? s.station.name + ' · clearance granted' : 'Docking cancelled')
 }
 
-function berth(s) {
+export function service(s) {
   const p = s.player,
     station = s.station
-  const power = p.power
-  Object.assign(p, createPlayer(), { power })
+  const { power, priority } = p
+  Object.assign(p, createPlayer(s.design), { power, priority })
   p.pos.copy(station.pos).add(axis.set(0, 0, station.radius + 83))
   s.shots.length = 0
+}
+
+function berth(s) {
+  service(s)
   s.docking = false
   s.docked = true
   s.stats.docks++
   s.suggest()
-  s.emit('dock', station.name + ' · fully serviced · ' + s.galaxy.fleets.length + ' fleets left')
+  s.emit('dock', s.station.name + ' · fully serviced · ' + s.galaxy.fleets.length + ' fleets left')
 }
 
 export function docking(s, dt) {

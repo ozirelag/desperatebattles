@@ -327,7 +327,7 @@ export class Cockpit {
     const p = sim.player
     for (const { lamp, toggle, system } of this.lamps) {
       const value = p.systems[system]
-      const off = system === 'shield' && !p.shields
+      const off = system === 'shield' && (!p.shields || p.energy <= 0)
       lamp.material.color.setHex(off ? 0x384554 : value < 40 ? 0xff3b25 : value < 100 ? AMBER : CYAN)
       toggle.rotation.x = off ? 0.55 : (value / 100 - 0.5) * -1.05
     }

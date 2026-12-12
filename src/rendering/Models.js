@@ -849,6 +849,10 @@ function outpost() {
 export function heroShip() {
   return instance('hero', airframe)
 }
+// The shipyard uses the same batched surfaces, cockpit glass, panel stencils
+// and engine effects as the original Kestrel. No per-blueprint materials.
+export { Forge, skin, sideOf, serial, plumes }
+
 export function enemyShip(type = 'Scout') {
   return instance(type, () => alien(type))
 }
